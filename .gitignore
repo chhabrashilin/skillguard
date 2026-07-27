@@ -1,0 +1,13 @@
+node_modules/
+coverage/
+*.tsbuildinfo
+*.tgz
+.DS_Store
+.skillguard-baseline.json
+skillguard.sarif
+
+**/dist/
+!packages/action/dist/
+!packages/action/dist/index.js
+packages/action/dist/*
+!packages/action/dist/index.js

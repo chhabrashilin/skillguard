@@ -1,0 +1,56 @@
+name: SkillGuard
+description:
+  Scan SKILL.md packages for quality, security, permission, and portability
+  risks.
+author: SkillGuard contributors
+
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  path:
+    description: Directory or SKILL.md file to scan.
+    required: false
+    default: "."
+  fail-on:
+    description: Lowest severity that fails the job.
+    required: false
+    default: high
+  config:
+    description: Optional .skillguard.yml path.
+    required: false
+    default: ""
+  changed-only:
+    description:
+      Scan only skills affected by files changed from the base commit.
+    required: false
+    default: "true"
+  base:
+    description: Optional base commit for changed-only scanning.
+    required: false
+    default: ""
+  sarif-output:
+    description: SARIF output path.
+    required: false
+    default: skillguard.sarif
+  upload-sarif:
+    description: Upload SARIF to GitHub code scanning when a token is supplied.
+    required: false
+    default: "false"
+  github-token:
+    description: GitHub token used only for an explicitly enabled SARIF upload.
+    required: false
+    default: ""
+
+outputs:
+  sarif:
+    description: Absolute path to the generated SARIF report.
+  findings:
+    description: Number of reported findings.
+  score:
+    description: Score when exactly one skill was scanned.
+
+runs:
+  using: node20
+  main: packages/action/dist/index.js

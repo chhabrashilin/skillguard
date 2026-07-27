@@ -1,0 +1,37 @@
+{
+  "name": "@chhabrashilin/skillguard",
+  "version": "0.1.0",
+  "description": "Scan, test, and harden AI Agent Skills before they run on your machine.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "skillguard": "./dist/cli.js"
+  },
+  "main": "./dist/cli.js",
+  "files": [
+    "dist/cli.js",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "bundle": "node ../../scripts/build-cli.mjs",
+    "typecheck": "tsc -b --pretty false"
+  },
+  "devDependencies": {
+    "@skillguard/core": "0.1.0",
+    "commander": "^14.0.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "keywords": [
+    "agent-skills",
+    "security",
+    "linter",
+    "sarif",
+    "skill-md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

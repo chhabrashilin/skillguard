@@ -1,0 +1,20 @@
+{
+  "name": "@skillguard/action",
+  "version": "0.1.0",
+  "private": true,
+  "description": "First-party GitHub Action for SkillGuard",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -b",
+    "bundle": "node ../../scripts/build-action.mjs",
+    "typecheck": "tsc -b --pretty false"
+  },
+  "dependencies": {
+    "@actions/core": "^3.0.1",
+    "@skillguard/core": "0.1.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

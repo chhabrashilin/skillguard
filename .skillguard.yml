@@ -1,0 +1,16 @@
+version: 1
+
+extends:
+  - recommended
+
+failOn: high
+
+rules: {}
+
+ignore:
+  - path: fixtures/**
+    rules:
+      - SG-*
+  - path: examples/vulnerable-skill/**
+    rules:
+      - SG-*

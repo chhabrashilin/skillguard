@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/chhabrashilin/skillguard/blob/main/schemas/skillguard-report.schema.json",
+  "title": "SkillGuard scan report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "toolVersion",
+    "target",
+    "skills",
+    "summary",
+    "startedAt",
+    "durationMs",
+    "disclaimer"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "toolVersion": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string"
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/skillResult"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "durationMs": {
+      "type": "number",
+      "minimum": 0
+    },
+    "disclaimer": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "severity": {
+      "enum": ["critical", "high", "medium", "low", "info"]
+    },
+    "category": {
+      "enum": [
+        "specification",
+        "trigger",
+        "quality",
+        "security",
+        "permissions",
+        "portability",
+        "maintainability"
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "ruleId",
+        "severity",
+        "category",
+        "title",
+        "message",
+        "remediation",
+        "confidence",
+        "fingerprint"
+      ],
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "pattern": "^SG-[A-Z]+-[0-9]{3}$"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "title": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "remediation": {
+          "type": "string"
+        },
+        "documentationUrl": {
+          "type": "string"
+        },
+        "confidence": {
+          "enum": ["high", "medium", "low"]
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "skillResult": {
+      "type": "object",
+      "required": [
+        "skill",
+        "findings",
+        "score",
+        "observedCapabilities",
+        "potentialBlastRadius"
+      ],
+      "properties": {
+        "skill": {
+          "type": "object",
+          "required": ["name", "rootPath", "manifestPath"],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "manifestPath": {
+              "type": "string"
+            }
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/finding"
+          }
+        },
+        "score": {
+          "type": "object",
+          "required": ["value", "label", "version", "categories"],
+          "properties": {
+            "value": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "label": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "categories": {
+              "type": "array"
+            }
+          }
+        },
+        "observedCapabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "potentialBlastRadius": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["skillCount", "findingCount", "bySeverity", "failOn"],
+      "properties": {
+        "skillCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findingCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bySeverity": {
+          "type": "object",
+          "required": ["critical", "high", "medium", "low", "info"],
+          "additionalProperties": false,
+          "properties": {
+            "critical": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "high": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "medium": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "low": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "info": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "highestSeverity": {
+          "$ref": "#/$defs/severity"
+        },
+        "failOn": {
+          "$ref": "#/$defs/severity"
+        }
+      }
+    }
+  }
+}

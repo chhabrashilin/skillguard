@@ -1,0 +1,42 @@
+{
+  "name": "skillguard-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scan, test, and harden AI Agent Skills before they run on your machine.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/cli",
+    "packages/action"
+  ],
+  "scripts": {
+    "build": "tsc -b && npm run bundle --workspace @chhabrashilin/skillguard && npm run bundle --workspace @skillguard/action",
+    "clean": "tsc -b --clean",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "docs:rules": "node scripts/generate-rule-docs.mjs",
+    "docs:rules:check": "node scripts/generate-rule-docs.mjs --check",
+    "lint": "eslint .",
+    "test": "npm run build && vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b --pretty false && tsc -p tsconfig.tests.json --pretty false",
+    "verify": "npm run docs:rules:check && npm run format:check && npm run lint && npm run typecheck && npm run test && npm run smoke",
+    "smoke": "node packages/cli/dist/cli.js scan examples/clean-skill --format json --fail-on critical",
+    "pack:cli": "npm pack --workspace @chhabrashilin/skillguard",
+    "pack:verify": "npm run build && node scripts/verify-package.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.1.0",
+    "esbuild": "^0.25.8",
+    "eslint": "^10.8.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.65.0",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}
