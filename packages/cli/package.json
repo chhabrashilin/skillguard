@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@skillguard/core": "0.1.0",
-    "commander": "^14.0.0"
+    "commander": "^15.0.0"
   },
   "engines": {
     "node": ">=20.19"
