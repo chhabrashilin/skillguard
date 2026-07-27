@@ -1,10 +1,12 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, readdir, realpath, rm, stat } from "node:fs/promises";
+import { lstat, mkdtemp, readdir, realpath, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 
 import { SkillGuardError } from "./errors.js";
-import { isPathInside, toPosixPath } from "./utils.js";
+import { isPathInside, MAX_FILE_COUNT, toPosixPath } from "./utils.js";
+
+const MAX_CHANGED_PATH_BYTES = 5 * 1024 * 1024;
 
 const skippedDirectories = new Set([
   ".git",
@@ -178,8 +180,16 @@ export async function resolveTarget(
 
   const localPath = resolve(target);
   try {
-    await stat(localPath);
+    const localStats = await lstat(localPath);
+    if (localStats.isSymbolicLink()) {
+      throw new SkillGuardError(
+        `Refusing symbolic-link target: ${target}. Scan the real directory or file explicitly.`,
+      );
+    }
   } catch (error) {
+    if (error instanceof SkillGuardError) {
+      throw error;
+    }
     throw new SkillGuardError(`Target does not exist: ${target}`, {
       cause: error,
     });
@@ -196,7 +206,12 @@ export async function discoverSkillManifests(
   localTarget: string,
   signal?: AbortSignal,
 ): Promise<string[]> {
-  const targetStats = await stat(localTarget);
+  const targetStats = await lstat(localTarget);
+  if (targetStats.isSymbolicLink()) {
+    throw new SkillGuardError(
+      "Target must not be a symbolic link. Scan the real directory or file explicitly.",
+    );
+  }
   if (targetStats.isFile()) {
     if (basename(localTarget).toLocaleLowerCase() !== "skill.md") {
       throw new SkillGuardError(
@@ -211,6 +226,8 @@ export async function discoverSkillManifests(
 
   const canonicalTarget = await realpath(localTarget);
   const manifests: string[] = [];
+  let discoveredDirectories = 1;
+  let discoveredFiles = 0;
 
   async function visit(directoryPath: string): Promise<void> {
     signal?.throwIfAborted();
@@ -225,12 +242,24 @@ export async function discoverSkillManifests(
       }
       if (entry.isDirectory()) {
         if (!skippedDirectories.has(entry.name)) {
+          discoveredDirectories += 1;
+          if (discoveredDirectories > MAX_FILE_COUNT) {
+            throw new SkillGuardError(
+              `Target exceeds the ${MAX_FILE_COUNT.toLocaleString()} directory discovery limit.`,
+            );
+          }
           await visit(entryPath);
         }
-      } else if (
-        entry.isFile() &&
-        entry.name.toLocaleLowerCase() === "skill.md"
-      ) {
+      } else if (entry.isFile()) {
+        discoveredFiles += 1;
+        if (discoveredFiles > MAX_FILE_COUNT) {
+          throw new SkillGuardError(
+            `Target exceeds the ${MAX_FILE_COUNT.toLocaleString()} file discovery limit.`,
+          );
+        }
+        if (entry.name.toLocaleLowerCase() !== "skill.md") {
+          continue;
+        }
         const canonicalManifest = await realpath(entryPath);
         if (isPathInside(canonicalTarget, canonicalManifest)) {
           manifests.push(canonicalManifest);
@@ -253,9 +282,17 @@ export async function changedFiles(
     : dirname(repositoryPath);
 
   return new Promise((resolvePromise) => {
+    let exceededOutputLimit = false;
     const child = spawn(
       "git",
-      ["diff", "--name-only", "--diff-filter=ACMR", `${base}...HEAD`, "--"],
+      [
+        "diff",
+        "--relative",
+        "--name-only",
+        "--diff-filter=ACMR",
+        `${base}...HEAD`,
+        "--",
+      ],
       {
         cwd: workingDirectory,
         env: {
@@ -272,12 +309,17 @@ export async function changedFiles(
     let output = "";
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (chunk: string) => {
-      output += chunk;
+      if (output.length + chunk.length > MAX_CHANGED_PATH_BYTES) {
+        exceededOutputLimit = true;
+        child.kill();
+      } else {
+        output += chunk;
+      }
     });
     child.once("error", () => resolvePromise(undefined));
     child.once("exit", (code) => {
       resolvePromise(
-        code === 0
+        code === 0 && !exceededOutputLimit
           ? output
               .split(/\r?\n/u)
               .map((entry) => entry.trim())
@@ -302,6 +344,25 @@ export function filterChangedManifests(
     const rootRelative = toPosixPath(relative(targetRoot, skillRoot));
     const manifestRelative = toPosixPath(relative(targetRoot, manifestPath));
     if (rootRelative === "") {
+      return true;
+    }
+    const configurationAffectsSkill = changed.some((changedPath) => {
+      if (
+        changedPath !== ".skillguard.yml" &&
+        !changedPath.endsWith("/.skillguard.yml")
+      ) {
+        return false;
+      }
+      const configurationRoot = changedPath.includes("/")
+        ? changedPath.slice(0, changedPath.lastIndexOf("/"))
+        : "";
+      return (
+        configurationRoot === "" ||
+        rootRelative === configurationRoot ||
+        rootRelative.startsWith(`${configurationRoot}/`)
+      );
+    });
+    if (configurationAffectsSkill) {
       return true;
     }
     return changed.some(

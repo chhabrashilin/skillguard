@@ -27,7 +27,9 @@ import {
   type SourceDocument,
 } from "./types.js";
 import {
+  createInventoryBudget,
   findingFingerprint,
+  isPathInside,
   ruleIdMatches,
   severityMeetsThreshold,
   severityRank,
@@ -148,7 +150,10 @@ export async function scan(
     const rootPath = localStats.isDirectory()
       ? targetStatsPath
       : dirname(targetStatsPath);
-    const { config } = await loadConfiguration(options.configPath, rootPath);
+    const { config, path: configurationPath } = await loadConfiguration(
+      options.configPath,
+      rootPath,
+    );
 
     for (const configuredRuleId of Object.keys(config.rules)) {
       if (!builtInRules.some((rule) => rule.id === configuredRuleId)) {
@@ -158,13 +163,14 @@ export async function scan(
       }
     }
 
-    let manifests = await discoverSkillManifests(
+    const discoveredManifests = await discoverSkillManifests(
       resolvedTarget.localPath,
       options.signal,
     );
-    if (manifests.length === 0) {
+    if (discoveredManifests.length === 0) {
       throw new SkillGuardError(`No SKILL.md files found in ${target}.`);
     }
+    let manifests = discoveredManifests;
 
     if (options.changed) {
       const base =
@@ -173,7 +179,11 @@ export async function scan(
         process.env.GITHUB_BASE_SHA ??
         "HEAD~1";
       const changed = await changedFiles(rootPath, base, options.signal);
-      if (changed !== undefined) {
+      const autoConfigurationIsAboveTarget =
+        options.configPath === undefined &&
+        configurationPath !== undefined &&
+        !isPathInside(rootPath, configurationPath);
+      if (changed !== undefined && !autoConfigurationIsAboveTarget) {
         manifests = filterChangedManifests(manifests, rootPath, changed);
       }
     }
@@ -183,19 +193,34 @@ export async function scan(
         ? new Set<string>()
         : await loadBaseline(options.baselinePath);
     const skills: ScanResult["skills"] = [];
+    const inventoryBudget = createInventoryBudget();
+    const discoveredSkillRoots = discoveredManifests.map((manifestPath) =>
+      dirname(manifestPath),
+    );
 
     for (const manifestPath of manifests) {
       options.signal?.throwIfAborted();
+      const skillRoot = dirname(manifestPath);
+      const nestedSkillRoots = new Set(
+        discoveredSkillRoots.filter(
+          (candidateRoot) =>
+            candidateRoot !== skillRoot &&
+            isPathInside(skillRoot, candidateRoot),
+        ),
+      );
       const skill = await parseSkillPackage(
         manifestPath,
         rootPath,
         options.signal,
+        nestedSkillRoots,
+        inventoryBudget,
       );
       const context: RuleContext = {
         skill,
         sources: createSources(skill),
       };
       const findings: Finding[] = [];
+      const scoreFindings: Finding[] = [];
 
       for (const rule of builtInRules) {
         options.signal?.throwIfAborted();
@@ -211,14 +236,18 @@ export async function scan(
             fingerprint: "",
           };
           finding.fingerprint = findingFingerprint(finding);
+          const ignored = shouldIgnoreFinding(
+            finding,
+            skill.relativeManifestPath,
+            options.ignoreRuleIds ?? [],
+            config.ignore,
+          );
+          if (!ignored) {
+            scoreFindings.push(finding);
+          }
           if (
+            !ignored &&
             !baseline.has(finding.fingerprint) &&
-            !shouldIgnoreFinding(
-              finding,
-              skill.relativeManifestPath,
-              options.ignoreRuleIds ?? [],
-              config.ignore,
-            ) &&
             (options.severity === undefined ||
               severityMeetsThreshold(finding.severity, options.severity))
           ) {
@@ -239,7 +268,7 @@ export async function scan(
           manifestPath: skill.relativeManifestPath,
         },
         findings: sortedFindings,
-        score: calculateScore(sortedFindings),
+        score: calculateScore(scoreFindings),
         ...capabilities,
       });
     }

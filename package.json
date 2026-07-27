@@ -21,8 +21,9 @@
     "test": "npm run build && vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.tests.json --pretty false",
-    "verify": "npm run docs:rules:check && npm run format:check && npm run lint && npm run typecheck && npm run test && npm run smoke",
+    "verify": "npm run docs:rules:check && npm run format:check && npm run lint && npm run typecheck && npm run test && npm run smoke && npm run smoke:sarif",
     "smoke": "node packages/cli/dist/cli.js scan examples/clean-skill --format json --fail-on critical",
+    "smoke:sarif": "node scripts/verify-sarif.mjs",
     "pack:cli": "npm pack --workspace @chhabrashilin/skillguard",
     "pack:verify": "npm run build && node scripts/verify-package.mjs"
   },

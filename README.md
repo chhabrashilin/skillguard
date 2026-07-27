@@ -176,7 +176,9 @@ jobs:
 the local scan result still controls the job. No pull-request write permission
 is requested.
 
-The action emits `sarif`, `findings`, and single-skill `score` outputs.
+The action emits `sarif`, `findings`, and single-skill `score` outputs. Findings
+are rebased to repository-relative paths when `path` selects a subdirectory, so
+annotations and code-scanning locations remain accurate.
 
 ## Security and privacy
 
@@ -184,9 +186,11 @@ SkillGuard sends nothing during a local scan. Remote scanning contacts only the
 explicit GitHub HTTPS target. SARIF is uploaded only when the Action user
 enables it and supplies a token. There is no telemetry.
 
-Repository input is bounded to 5,000 files, 20 MiB total inventory, and 1 MiB
-per readable file. Generated and dependency directories are skipped. Symlinks
-are not followed.
+Discovery is bounded to 5,000 files and 5,000 traversed directories. A shared
+scan budget limits all discovered skill packages to 5,000 unique files and 20
+MiB of inventory, with a 1 MiB limit per readable file. Generated and dependency
+directories are skipped, nested skill packages are isolated, and symlinks are
+never followed.
 
 Read the [threat model](docs/threat-model.md) and
 [security policy](SECURITY.md).

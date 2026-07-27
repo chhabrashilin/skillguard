@@ -12,6 +12,7 @@ export { filterChangedManifests } from "./discovery.js";
 export {
   escapeTerminal,
   findingFingerprint,
+  redactSecrets,
   severityMeetsThreshold,
   severityRank,
   wildcardMatches,

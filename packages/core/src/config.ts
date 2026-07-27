@@ -1,9 +1,10 @@
-import { access, readFile } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 import { parseDocument } from "yaml";
 
 import { SkillGuardError } from "./errors.js";
+import { readTextFileBounded } from "./utils.js";
 import {
   ruleCategories,
   severities,
@@ -232,7 +233,7 @@ export async function loadConfiguration(
     return { config: structuredClone(defaultConfig) };
   }
 
-  const content = await readFile(configurationPath, "utf8");
+  const content = await readTextFileBounded(configurationPath);
   const document = parseDocument(content, {
     prettyErrors: false,
     uniqueKeys: true,

@@ -1,5 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { lstat, readFile, stat, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 
 import * as action from "@actions/core";
@@ -9,8 +9,77 @@ import {
   severities,
   severityMeetsThreshold,
   toSarif,
+  type ScanResult,
   type Severity,
 } from "@skillguard/core";
+
+function escapeHtml(value: string): string {
+  return value.replace(
+    /[&<>"']/gu,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character] ?? character,
+  );
+}
+
+function withPathPrefix(prefix: string, value: string): string {
+  if (prefix === "") {
+    return value;
+  }
+  return value === "." ? prefix : `${prefix}/${value}`;
+}
+
+async function repositoryRelativeResult(
+  result: ScanResult,
+  target: string,
+): Promise<ScanResult> {
+  const workspace = process.env.GITHUB_WORKSPACE;
+  if (workspace === undefined) {
+    return result;
+  }
+
+  try {
+    const targetPath = resolve(target);
+    const targetStats = await stat(targetPath);
+    const targetRoot = targetStats.isDirectory()
+      ? targetPath
+      : dirname(targetPath);
+    const relativeRoot = relative(resolve(workspace), targetRoot);
+    if (
+      relativeRoot === ".." ||
+      relativeRoot.startsWith(`..${sep}`) ||
+      isAbsolute(relativeRoot)
+    ) {
+      return result;
+    }
+    const prefix = relativeRoot.split(sep).join("/");
+    if (prefix === "") {
+      return result;
+    }
+
+    const rebased = structuredClone(result);
+    for (const skill of rebased.skills) {
+      skill.skill.rootPath = withPathPrefix(prefix, skill.skill.rootPath);
+      skill.skill.manifestPath = withPathPrefix(
+        prefix,
+        skill.skill.manifestPath,
+      );
+      for (const finding of skill.findings) {
+        if (finding.file !== undefined) {
+          finding.file = withPathPrefix(prefix, finding.file);
+        }
+      }
+    }
+    return rebased;
+  } catch {
+    return result;
+  }
+}
 
 function severityInput(name: string, fallback: Severity): Severity {
   const raw = action.getInput(name).trim().toLocaleLowerCase() || fallback;
@@ -26,10 +95,15 @@ async function eventBaseSha(): Promise<string | undefined> {
     return undefined;
   }
   try {
-    const raw = await readFile(eventPath, "utf8");
-    if (raw.length > 10 * 1024 * 1024) {
+    const eventStats = await lstat(eventPath);
+    if (
+      eventStats.isSymbolicLink() ||
+      !eventStats.isFile() ||
+      eventStats.size > 10 * 1024 * 1024
+    ) {
       return undefined;
     }
+    const raw = await readFile(eventPath, "utf8");
     const event = JSON.parse(raw) as {
       pull_request?: { base?: { sha?: unknown } };
       before?: unknown;
@@ -107,12 +181,15 @@ async function run(): Promise<void> {
     );
   }
 
-  const result = await scan(target, {
-    failOn,
-    ...(config === "" ? {} : { configPath: config }),
-    changed: changedOnly && base !== undefined,
-    ...(base === undefined ? {} : { changedBase: base }),
-  });
+  const result = await repositoryRelativeResult(
+    await scan(target, {
+      failOn,
+      ...(config === "" ? {} : { configPath: config }),
+      changed: changedOnly && base !== undefined,
+      ...(base === undefined ? {} : { changedBase: base }),
+    }),
+    target,
+  );
   const sarif = toSarif(result);
   await writeFile(sarifPath, `${JSON.stringify(sarif, null, 2)}\n`, "utf8");
 
@@ -162,7 +239,7 @@ async function run(): Promise<void> {
         { data: "Medium", header: true },
       ],
       ...result.skills.map((skill) => [
-        skill.skill.name,
+        escapeHtml(skill.skill.name),
         `${skill.score.value}/100`,
         String(
           skill.findings.filter((finding) => finding.severity === "critical")

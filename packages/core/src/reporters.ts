@@ -79,11 +79,16 @@ export function formatPretty(
     }
 
     if (skill.findings.length === 0) {
-      lines.push(
-        "",
-        "No known findings detected by the configured checks.",
-        "Manual review is still recommended.",
-      );
+      lines.push("");
+      if (skill.score.value < 100) {
+        lines.push(
+          "No reportable findings remain after severity filtering or baseline suppression.",
+          "The score still reflects enabled findings detected before those output filters.",
+        );
+      } else {
+        lines.push("No known findings detected by the configured checks.");
+      }
+      lines.push("Manual review is still recommended.");
     } else {
       lines.push("");
       for (const finding of [...skill.findings].sort(

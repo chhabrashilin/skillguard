@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
+import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import {
   dirname,
   extname,
@@ -15,6 +15,18 @@ import { SkillGuardError } from "./errors.js";
 export const MAX_FILE_SIZE = 1024 * 1024;
 export const MAX_TOTAL_SIZE = 20 * 1024 * 1024;
 export const MAX_FILE_COUNT = 5_000;
+
+export interface InventoryBudget {
+  canonicalPaths: Set<string>;
+  fileCount: number;
+  totalSize: number;
+}
+
+export interface LocalPathInspection {
+  exists: boolean;
+  caseMismatch?: string;
+  symbolicLink: boolean;
+}
 
 const skippedDirectories = new Set([
   ".git",
@@ -92,10 +104,30 @@ export function lineNumberAt(content: string, index: number): number {
 }
 
 export function truncateEvidence(value: string, maximum = 240): string {
-  const sanitized = escapeTerminal(value).replace(/\s+/gu, " ").trim();
+  const sanitized = escapeTerminal(redactSecrets(value))
+    .replace(/\s+/gu, " ")
+    .trim();
   return sanitized.length <= maximum
     ? sanitized
     : `${sanitized.slice(0, maximum - 1)}…`;
+}
+
+export function redactSecrets(value: string): string {
+  return value
+    .replace(
+      /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/giu,
+      "[private key redacted]",
+    )
+    .replace(
+      /\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[A-Z0-9]{16}|sk-[A-Za-z0-9_-]{20,})\b/gu,
+      (secret) => `${secret.slice(0, 8)}…[redacted]`,
+    )
+    .replace(/\b(Bearer)(\s+)[A-Za-z0-9._~+/=-]{12,}/giu, "$1$2[redacted]")
+    .replace(
+      /\b(api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|password|secret|token)(\s*[:=]\s*)(["']?)([^\s"'`,;]{8,})\3/giu,
+      (_match, key: string, separator: string, quote: string) =>
+        `${key}${separator}${quote}[redacted]${quote}`,
+    );
 }
 
 export function escapeTerminal(value: string): string {
@@ -156,7 +188,12 @@ export function ruleIdMatches(pattern: string, ruleId: string): boolean {
 }
 
 export async function readTextFileBounded(filePath: string): Promise<string> {
-  const fileStats = await stat(filePath);
+  const fileStats = await lstat(filePath);
+  if (fileStats.isSymbolicLink() || !fileStats.isFile()) {
+    throw new SkillGuardError(
+      `Refusing to read ${filePath}: expected a regular file and will not follow symbolic links.`,
+    );
+  }
   if (fileStats.size > MAX_FILE_SIZE) {
     throw new SkillGuardError(
       `Refusing to read ${filePath}: file exceeds the ${MAX_FILE_SIZE.toLocaleString()} byte limit.`,
@@ -169,6 +206,8 @@ export async function inventoryFiles(
   rootPath: string,
   manifestPath: string,
   signal?: AbortSignal,
+  excludedDirectories: ReadonlySet<string> = new Set(),
+  budget?: InventoryBudget,
 ): Promise<SkillFile[]> {
   const canonicalRoot = await realpath(rootPath);
   const files: SkillFile[] = [];
@@ -187,7 +226,10 @@ export async function inventoryFiles(
         continue;
       }
       if (entry.isDirectory()) {
-        if (!skippedDirectories.has(entry.name)) {
+        if (
+          !skippedDirectories.has(entry.name) &&
+          !excludedDirectories.has(entryPath)
+        ) {
           await visit(entryPath);
         }
         continue;
@@ -207,6 +249,19 @@ export async function inventoryFiles(
       const canonicalEntry = await realpath(entryPath);
       if (!isPathInside(canonicalRoot, canonicalEntry)) {
         continue;
+      }
+      if (budget !== undefined && !budget.canonicalPaths.has(canonicalEntry)) {
+        if (
+          budget.fileCount >= MAX_FILE_COUNT ||
+          budget.totalSize + entryStats.size > MAX_TOTAL_SIZE
+        ) {
+          throw new SkillGuardError(
+            `Scan target exceeds global limits (${MAX_FILE_COUNT.toLocaleString()} files or ${MAX_TOTAL_SIZE.toLocaleString()} bytes).`,
+          );
+        }
+        budget.canonicalPaths.add(canonicalEntry);
+        budget.fileCount += 1;
+        budget.totalSize += entryStats.size;
       }
 
       const extension = extname(entry.name).toLowerCase();
@@ -251,13 +306,24 @@ export async function inventoryFiles(
   return files;
 }
 
-export async function findCaseMismatch(
+export function createInventoryBudget(): InventoryBudget {
+  return {
+    canonicalPaths: new Set(),
+    fileCount: 0,
+    totalSize: 0,
+  };
+}
+
+export async function inspectLocalPath(
   rootPath: string,
   candidatePath: string,
-): Promise<string | undefined> {
+): Promise<LocalPathInspection> {
   const pathFromRoot = relative(rootPath, candidatePath);
   if (!isPathInside(rootPath, candidatePath) || pathFromRoot === "") {
-    return undefined;
+    return {
+      exists: pathFromRoot === "",
+      symbolicLink: false,
+    };
   }
 
   let currentPath = rootPath;
@@ -270,22 +336,35 @@ export async function findCaseMismatch(
     try {
       entries = await readdir(currentPath);
     } catch {
-      return undefined;
+      return { exists: false, symbolicLink: false };
     }
-    const actual = entries.find(
-      (entry) => entry.toLocaleLowerCase() === requested.toLocaleLowerCase(),
-    );
+    const actual =
+      entries.find((entry) => entry === requested) ??
+      entries.find(
+        (entry) => entry.toLocaleLowerCase() === requested.toLocaleLowerCase(),
+      );
     if (actual === undefined) {
-      return undefined;
+      return { exists: false, symbolicLink: false };
     }
     if (actual !== requested) {
       mismatch = true;
     }
     actualSegments.push(actual);
     currentPath = resolve(currentPath, actual);
+    try {
+      if ((await lstat(currentPath)).isSymbolicLink()) {
+        return { exists: false, symbolicLink: true };
+      }
+    } catch {
+      return { exists: false, symbolicLink: false };
+    }
   }
 
-  return mismatch ? actualSegments.join("/") : undefined;
+  return {
+    exists: true,
+    symbolicLink: false,
+    ...(mismatch ? { caseMismatch: actualSegments.join("/") } : {}),
+  };
 }
 
 export function sourceLine(

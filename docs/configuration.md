@@ -42,11 +42,16 @@ skillguard scan . --baseline .skillguard-baseline.json
 ```
 
 A baseline stores stable finding fingerprints and suppresses matching results.
-It does not fix or lower the risk of existing findings. Review and shrink
-baselines over time.
+It does not fix or lower the risk of existing findings. Baselined findings
+therefore continue to affect the score even though they are omitted from the
+finding list and exit-code decision. Review and shrink baselines over time.
 
 ## Changed skills
 
-`--changed [base]` uses `git diff --name-only base...HEAD`. If Git history is
-not available, SkillGuard conservatively scans every discovered skill. In CI,
-check out full enough history to include the base commit.
+`--changed [base]` uses `git diff --relative --name-only base...HEAD`. If Git
+history is not available, SkillGuard conservatively scans every discovered
+skill. In CI, check out full enough history to include the base commit. A
+changed `.skillguard.yml` rescans every skill below that configuration. When an
+automatically discovered configuration is above a subdirectory target,
+SkillGuard also falls back to a full scan so an ancestor configuration change
+cannot bypass the gate.

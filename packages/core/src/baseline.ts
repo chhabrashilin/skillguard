@@ -1,7 +1,6 @@
-import { readFile } from "node:fs/promises";
-
 import { SkillGuardError } from "./errors.js";
 import type { ScanResult } from "./types.js";
+import { readTextFileBounded } from "./utils.js";
 
 export interface SkillGuardBaseline {
   version: 1;
@@ -13,7 +12,7 @@ export interface SkillGuardBaseline {
 export async function loadBaseline(path: string): Promise<Set<string>> {
   let value: unknown;
   try {
-    value = JSON.parse(await readFile(path, "utf8")) as unknown;
+    value = JSON.parse(await readTextFileBounded(path)) as unknown;
   } catch (error) {
     throw new SkillGuardError(`Unable to read baseline: ${path}`, {
       cause: error,

@@ -42,11 +42,16 @@ function defineRule(spec: RuleSpec, detector: RuleDetector): RuleDefinition {
         severity: hit.severity ?? spec.defaultSeverity,
         category: spec.category,
         title: spec.title,
-        message: hit.message ?? spec.description,
+        message:
+          hit.message === undefined
+            ? spec.description
+            : truncateEvidence(hit.message),
         remediation: spec.remediation,
         documentationUrl: `${RULE_DOCUMENTATION_ROOT}#${spec.id.toLocaleLowerCase()}`,
         confidence: hit.confidence ?? spec.confidence,
-        ...(hit.evidence === undefined ? {} : { evidence: hit.evidence }),
+        ...(hit.evidence === undefined
+          ? {}
+          : { evidence: truncateEvidence(hit.evidence) }),
         ...(hit.file === undefined ? {} : { file: hit.file }),
         ...(hit.startLine === undefined ? {} : { startLine: hit.startLine }),
         ...(hit.endLine === undefined ? {} : { endLine: hit.endLine }),

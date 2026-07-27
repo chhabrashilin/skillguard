@@ -1,4 +1,3 @@
-import { access } from "node:fs/promises";
 import { basename, dirname, relative, resolve } from "node:path";
 
 import { isMap, parseDocument } from "yaml";
@@ -11,7 +10,8 @@ import type {
   SkillScript,
 } from "./types.js";
 import {
-  findCaseMismatch,
+  type InventoryBudget,
+  inspectLocalPath,
   inventoryFiles,
   isPathInside,
   lineNumberAt,
@@ -220,13 +220,9 @@ async function extractReferences(
     let exists = false;
     let caseMismatch: string | undefined;
     if (!escapesRoot) {
-      exists = await access(resolvedPath)
-        .then(() => true)
-        .catch(() => false);
-      caseMismatch = await findCaseMismatch(rootPath, resolvedPath);
-      if (caseMismatch !== undefined) {
-        exists = true;
-      }
+      const inspection = await inspectLocalPath(rootPath, resolvedPath);
+      exists = inspection.exists;
+      caseMismatch = inspection.caseMismatch;
     }
 
     references.push({
@@ -248,11 +244,19 @@ export async function parseSkillPackage(
   manifestPath: string,
   discoveryRoot: string,
   signal?: AbortSignal,
+  excludedDirectories: ReadonlySet<string> = new Set(),
+  budget?: InventoryBudget,
 ): Promise<SkillPackage> {
   const rootPath = dirname(manifestPath);
   const manifestContent = await readTextFileBounded(manifestPath);
   const parsed = parseFrontmatter(manifestContent);
-  const files = await inventoryFiles(rootPath, manifestPath, signal);
+  const files = await inventoryFiles(
+    rootPath,
+    manifestPath,
+    signal,
+    excludedDirectories,
+    budget,
+  );
   const references: SkillReference[] = [];
 
   references.push(

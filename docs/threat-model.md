@@ -16,8 +16,12 @@ explicit configuration are inside the trusted computing base.
 - Scripts are read as text and never executed.
 - Discovery skips dependency, generated, VCS, and cache directories.
 - Individual readable files are limited to 1 MiB, inventories to 5,000 files,
-  and total file bytes to 20 MiB.
-- Symlinks are not followed.
+  and total file bytes to 20 MiB. The inventory budget is shared across every
+  skill in one scan, and discovery also bounds files and traversed directories.
+- Direct symlink targets and symlinked configuration or baseline files are
+  rejected. Symlinked package entries and references are not followed.
+- Nested skill roots are isolated so a parent package cannot duplicate or
+  misattribute a child package's findings.
 - Relative references are resolved against canonical package boundaries.
 - YAML aliases are bounded when converted to JavaScript values.
 - Scanned strings are never interpolated into shell commands.
@@ -36,7 +40,8 @@ explicit configuration are inside the trusted computing base.
 
 - Terminal control sequences and non-printing control characters are removed.
 - SARIF values are sanitized and locations remain repository-relative.
-- Secret-like evidence is redacted before reporting.
+- Secret-like evidence is redacted centrally before fingerprinting or reporting,
+  including tokens, bearer credentials, key-value secrets, and private keys.
 - JSON is serialized through the platform encoder.
 
 ### CI privilege abuse
@@ -77,7 +82,8 @@ so a serious finding cannot be hidden by unrelated quality points.
 - Symlinks are skipped rather than modeled, so a package depending on a
   legitimate symlink may report a broken reference.
 - Changed-skill scanning needs the Git base commit locally; otherwise it falls
-  back to a full scan.
+  back to a full scan. It also scans fully when a configuration above a
+  subdirectory target could otherwise be missed.
 - Direct SARIF upload uses GitHub's REST API and may be unavailable for fork
   pull requests with restricted tokens.
 
