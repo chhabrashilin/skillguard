@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { lstat, readdir, readFile, realpath } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, open, readdir, realpath } from "node:fs/promises";
 import {
   dirname,
   extname,
@@ -139,8 +140,10 @@ export function escapeTerminal(value: string): string {
         /(?:\u001B(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007]*(?:\u0007|\u001B\\)|[PX^_][^\u001B]*(?:\u001B\\)))/gu,
         "",
       )
+      .replace(/[\t\n\r]+/gu, " ")
       // eslint-disable-next-line no-control-regex
       .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/gu, "�")
+      .replace(/[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/gu, "�")
   );
 }
 
@@ -188,18 +191,66 @@ export function ruleIdMatches(pattern: string, ruleId: string): boolean {
 }
 
 export async function readTextFileBounded(filePath: string): Promise<string> {
-  const fileStats = await lstat(filePath);
-  if (fileStats.isSymbolicLink() || !fileStats.isFile()) {
+  const pathStats = await lstat(filePath);
+  if (pathStats.isSymbolicLink() || !pathStats.isFile()) {
     throw new SkillGuardError(
       `Refusing to read ${filePath}: expected a regular file and will not follow symbolic links.`,
     );
   }
-  if (fileStats.size > MAX_FILE_SIZE) {
+  if (pathStats.size > MAX_FILE_SIZE) {
     throw new SkillGuardError(
       `Refusing to read ${filePath}: file exceeds the ${MAX_FILE_SIZE.toLocaleString()} byte limit.`,
     );
   }
-  return readFile(filePath, "utf8");
+
+  let handle;
+  try {
+    handle = await open(
+      filePath,
+      constants.O_RDONLY |
+        (process.platform === "win32" ? 0 : (constants.O_NOFOLLOW ?? 0)),
+    );
+  } catch (error) {
+    throw new SkillGuardError(`Unable to open regular file: ${filePath}`, {
+      cause: error,
+    });
+  }
+
+  try {
+    const openedStats = await handle.stat();
+    if (
+      !openedStats.isFile() ||
+      openedStats.dev !== pathStats.dev ||
+      openedStats.ino !== pathStats.ino
+    ) {
+      throw new SkillGuardError(
+        `Refusing to read ${filePath}: the file changed while it was being opened.`,
+      );
+    }
+
+    const buffer = Buffer.allocUnsafe(MAX_FILE_SIZE + 1);
+    let totalBytes = 0;
+    while (totalBytes < buffer.length) {
+      const { bytesRead } = await handle.read(
+        buffer,
+        totalBytes,
+        buffer.length - totalBytes,
+        totalBytes,
+      );
+      if (bytesRead === 0) {
+        break;
+      }
+      totalBytes += bytesRead;
+    }
+    if (totalBytes > MAX_FILE_SIZE) {
+      throw new SkillGuardError(
+        `Refusing to read ${filePath}: file exceeds the ${MAX_FILE_SIZE.toLocaleString()} byte limit.`,
+      );
+    }
+    return buffer.subarray(0, totalBytes).toString("utf8");
+  } finally {
+    await handle.close();
+  }
 }
 
 export async function inventoryFiles(
@@ -239,8 +290,7 @@ export async function inventoryFiles(
       }
 
       const entryStats = await lstat(entryPath);
-      totalSize += entryStats.size;
-      if (files.length >= MAX_FILE_COUNT || totalSize > MAX_TOTAL_SIZE) {
+      if (files.length >= MAX_FILE_COUNT) {
         throw new SkillGuardError(
           `Skill at ${rootPath} exceeds scan limits (${MAX_FILE_COUNT.toLocaleString()} files or ${MAX_TOTAL_SIZE.toLocaleString()} bytes).`,
         );
@@ -249,19 +299,6 @@ export async function inventoryFiles(
       const canonicalEntry = await realpath(entryPath);
       if (!isPathInside(canonicalRoot, canonicalEntry)) {
         continue;
-      }
-      if (budget !== undefined && !budget.canonicalPaths.has(canonicalEntry)) {
-        if (
-          budget.fileCount >= MAX_FILE_COUNT ||
-          budget.totalSize + entryStats.size > MAX_TOTAL_SIZE
-        ) {
-          throw new SkillGuardError(
-            `Scan target exceeds global limits (${MAX_FILE_COUNT.toLocaleString()} files or ${MAX_TOTAL_SIZE.toLocaleString()} bytes).`,
-          );
-        }
-        budget.canonicalPaths.add(canonicalEntry);
-        budget.fileCount += 1;
-        budget.totalSize += entryStats.size;
       }
 
       const extension = extname(entry.name).toLowerCase();
@@ -284,12 +321,38 @@ export async function inventoryFiles(
       const mayRead =
         entryStats.size <= MAX_FILE_SIZE &&
         (textualExtensions.has(extension) || isManifest);
+      const content = mayRead
+        ? await readTextFileBounded(entryPath)
+        : undefined;
+      const inventoriedSize =
+        content === undefined
+          ? entryStats.size
+          : Buffer.byteLength(content, "utf8");
+      totalSize += inventoriedSize;
+      if (totalSize > MAX_TOTAL_SIZE) {
+        throw new SkillGuardError(
+          `Skill at ${rootPath} exceeds scan limits (${MAX_FILE_COUNT.toLocaleString()} files or ${MAX_TOTAL_SIZE.toLocaleString()} bytes).`,
+        );
+      }
+      if (budget !== undefined && !budget.canonicalPaths.has(canonicalEntry)) {
+        if (
+          budget.fileCount >= MAX_FILE_COUNT ||
+          budget.totalSize + inventoriedSize > MAX_TOTAL_SIZE
+        ) {
+          throw new SkillGuardError(
+            `Scan target exceeds global limits (${MAX_FILE_COUNT.toLocaleString()} files or ${MAX_TOTAL_SIZE.toLocaleString()} bytes).`,
+          );
+        }
+        budget.canonicalPaths.add(canonicalEntry);
+        budget.fileCount += 1;
+        budget.totalSize += inventoriedSize;
+      }
 
       files.push({
         path: entryPath,
         relativePath,
         extension,
-        size: entryStats.size,
+        size: inventoriedSize,
         kind: isManifest
           ? "manifest"
           : isScript
@@ -297,7 +360,7 @@ export async function inventoryFiles(
             : isReference
               ? "reference"
               : "other",
-        ...(mayRead ? { content: await readFile(entryPath, "utf8") } : {}),
+        ...(content === undefined ? {} : { content }),
       });
     }
   }

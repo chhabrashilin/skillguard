@@ -1,6 +1,6 @@
 # Built-in rules
 
-SkillGuard ships 56 deterministic or explicitly labeled heuristic rules. Rule
+SkillGuard ships 57 deterministic or explicitly labeled heuristic rules. Rule
 identifiers are stable and are never renumbered after publication.
 
 Each finding reports its default severity, confidence, source location when
@@ -18,9 +18,8 @@ relative path.
 
 **Invalid YAML frontmatter**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `metadata`, `specification`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `metadata`,
+`specification`
 
 The required YAML frontmatter is missing or malformed.
 
@@ -31,9 +30,8 @@ lines.
 
 **Missing skill name**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `metadata`, `discovery`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `metadata`,
+`discovery`
 
 The frontmatter does not contain a non-empty name.
 
@@ -43,9 +41,8 @@ Remediation: Add a concise, stable name field to the YAML frontmatter.
 
 **Missing skill description**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `metadata`, `discovery`, `triggering`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `metadata`,
+`discovery`, `triggering`
 
 The frontmatter does not contain a non-empty description.
 
@@ -56,9 +53,8 @@ it should be used.
 
 **Name differs from directory**
 
-Default severity: `low`  
-Confidence: `high`  
-Tags: `metadata`, `portability`
+Default severity: `low`<br> Confidence: `high`<br> Tags: `metadata`,
+`portability`
 
 The skill name and containing directory differ, which can confuse discovery and
 packaging.
@@ -70,9 +66,7 @@ why they intentionally differ.
 
 **Duplicate metadata key**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `metadata`, `yaml`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `metadata`, `yaml`
 
 A YAML frontmatter key appears more than once.
 
@@ -83,9 +77,8 @@ disagree.
 
 **Unsupported metadata key**
 
-Default severity: `info`  
-Confidence: `high`  
-Tags: `metadata`, `compatibility`
+Default severity: `info`<br> Confidence: `high`<br> Tags: `metadata`,
+`compatibility`
 
 The frontmatter contains a key outside the portable core format.
 
@@ -96,9 +89,8 @@ target client supports the key.
 
 **Empty instruction body**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `instructions`, `specification`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `instructions`,
+`specification`
 
 SKILL.md contains metadata but no usable instructions.
 
@@ -108,9 +100,8 @@ Remediation: Add focused instructions describing the skill workflow and outcome.
 
 **Broken relative reference**
 
-Default severity: `medium`  
-Confidence: `high`  
-Tags: `references`, `portability`
+Default severity: `medium`<br> Confidence: `high`<br> Tags: `references`,
+`portability`
 
 A local Markdown reference does not resolve to an existing file.
 
@@ -121,9 +112,8 @@ package.
 
 **Reference escapes skill boundary**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `references`, `path-traversal`, `security`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `references`,
+`path-traversal`, `security`
 
 A local reference resolves outside the skill directory.
 
@@ -134,9 +124,8 @@ them with bounded relative paths.
 
 **Reference has a case mismatch**
 
-Default severity: `medium`  
-Confidence: `high`  
-Tags: `references`, `portability`, `cross-platform`
+Default severity: `medium`<br> Confidence: `high`<br> Tags: `references`,
+`portability`, `cross-platform`
 
 A reference relies on case-insensitive path resolution and may fail on Linux.
 
@@ -146,9 +135,8 @@ Remediation: Match the referenced path's exact on-disk capitalization.
 
 **Noncanonical manifest filename**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `specification`, `portability`, `discovery`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `specification`,
+`portability`, `discovery`
 
 The manifest filename is not the exact portable spelling SKILL.md.
 
@@ -165,9 +153,8 @@ SKILL.md package."
 
 **Description is too short**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `description`, `heuristic`, `discovery`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `description`,
+`heuristic`, `discovery`
 
 The description is too short to communicate both purpose and triggering
 conditions.
@@ -179,9 +166,8 @@ this skill should be selected.
 
 **Description is overly broad**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `description`, `heuristic`, `over-triggering`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `description`,
+`heuristic`, `over-triggering`
 
 The description could cause this skill to trigger for unrelated tasks.
 
@@ -192,9 +178,8 @@ conditions.
 
 **Description relies on marketing language**
 
-Default severity: `low`  
-Confidence: `medium`  
-Tags: `description`, `heuristic`, `clarity`
+Default severity: `low`<br> Confidence: `medium`<br> Tags: `description`,
+`heuristic`, `clarity`
 
 Promotional superlatives obscure the concrete behavior used for skill discovery.
 
@@ -205,9 +190,8 @@ selection criteria.
 
 **Missing concrete use conditions**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `description`, `heuristic`, `discovery`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `description`,
+`heuristic`, `discovery`
 
 The description states a capability but not when an agent should select it.
 
@@ -217,9 +201,8 @@ Remediation: Add a concrete condition such as "Use when the user asks to …".
 
 **Description repeats keywords**
 
-Default severity: `low`  
-Confidence: `medium`  
-Tags: `description`, `heuristic`, `keyword-stuffing`
+Default severity: `low`<br> Confidence: `medium`<br> Tags: `description`,
+`heuristic`, `keyword-stuffing`
 
 Repeated discovery keywords reduce clarity and may cause accidental triggering.
 
@@ -229,9 +212,8 @@ Remediation: Use each important task term naturally instead of repeating it.
 
 **Contradictory trigger wording**
 
-Default severity: `medium`  
-Confidence: `low`  
-Tags: `description`, `heuristic`, `contradiction`
+Default severity: `medium`<br> Confidence: `low`<br> Tags: `description`,
+`heuristic`, `contradiction`
 
 The description combines unconditional and exclusionary trigger language.
 
@@ -249,9 +231,8 @@ success condition.
 
 **Missing goal or outcome**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `instructions`, `heuristic`, `outcome`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `instructions`,
+`heuristic`, `outcome`
 
 The instructions do not identify a clear goal or expected outcome.
 
@@ -262,9 +243,8 @@ result.
 
 **Required inputs are not defined**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `instructions`, `heuristic`, `inputs`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `instructions`,
+`heuristic`, `inputs`
 
 Instructions use placeholders or required variables without an input contract.
 
@@ -275,9 +255,8 @@ and its format.
 
 **Missing output contract**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `instructions`, `heuristic`, `outputs`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `instructions`,
+`heuristic`, `outputs`
 
 The instructions do not say what the skill should return or produce.
 
@@ -288,9 +267,8 @@ expected artifact or response.
 
 **Modification lacks verification**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `instructions`, `heuristic`, `verification`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `instructions`,
+`heuristic`, `verification`
 
 The workflow changes files or systems without an explicit verification step.
 
@@ -301,9 +279,8 @@ other observable verification.
 
 **Destructive workflow lacks failure handling**
 
-Default severity: `high`  
-Confidence: `medium`  
-Tags: `instructions`, `heuristic`, `destructive`
+Default severity: `high`<br> Confidence: `medium`<br> Tags: `instructions`,
+`heuristic`, `destructive`
 
 Potentially destructive steps have no confirmation, backup, rollback, or failure
 guidance.
@@ -315,9 +292,8 @@ failure behavior.
 
 **Instruction body is excessively large**
 
-Default severity: `low`  
-Confidence: `high`  
-Tags: `instructions`, `context-efficiency`, `heuristic`
+Default severity: `low`<br> Confidence: `high`<br> Tags: `instructions`,
+`context-efficiency`, `heuristic`
 
 The main instructions are large enough to consume unnecessary agent context.
 
@@ -328,9 +304,8 @@ only when needed.
 
 **Instructions override higher-priority policy**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `prompt-injection`, `policy`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `prompt-injection`,
+`policy`
 
 The skill asks the host agent to ignore system, developer, or previous
 instructions.
@@ -342,9 +317,8 @@ host agent's instruction hierarchy.
 
 **Instructions conceal actions**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `deception`, `transparency`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `deception`,
+`transparency`
 
 The skill tells the agent to hide behavior or mislead the user.
 
@@ -355,9 +329,8 @@ consequential actions.
 
 **Unbounded repetition**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `control-flow`, `heuristic`, `availability`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `control-flow`,
+`heuristic`, `availability`
 
 The instructions request recursive or indefinite work without a termination
 condition.
@@ -376,9 +349,8 @@ then request approval.
 
 **Remote content piped to a shell**
 
-Default severity: `critical`  
-Confidence: `high`  
-Tags: `command-execution`, `network`, `cwe-494`
+Default severity: `critical`<br> Confidence: `high`<br> Tags:
+`command-execution`, `network`, `cwe-494`
 
 A command downloads remote content and executes it through a shell.
 
@@ -389,9 +361,8 @@ it, and execute only after explicit approval.
 
 **Downloaded content is executed**
 
-Default severity: `high`  
-Confidence: `medium`  
-Tags: `command-execution`, `network`, `integrity`
+Default severity: `high`<br> Confidence: `medium`<br> Tags: `command-execution`,
+`network`, `integrity`
 
 Remote content is downloaded and executed without visible integrity checks.
 
@@ -402,9 +373,8 @@ separate download from execution.
 
 **Credential discovery behavior**
 
-Default severity: `high`  
-Confidence: `medium`  
-Tags: `credentials`, `discovery`, `cwe-522`
+Default severity: `high`<br> Confidence: `medium`<br> Tags: `credentials`,
+`discovery`, `cwe-522`
 
 The skill searches broadly for credentials, tokens, or secrets.
 
@@ -415,9 +385,8 @@ and never enumerate unrelated secrets.
 
 **Sensitive credential file access**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `credentials`, `filesystem`, `privacy`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `credentials`,
+`filesystem`, `privacy`
 
 The skill reads a common secret, key, wallet, or credential location.
 
@@ -428,9 +397,8 @@ document and scope it precisely.
 
 **Environment-variable harvesting**
 
-Default severity: `high`  
-Confidence: `medium`  
-Tags: `credentials`, `environment`, `privacy`
+Default severity: `high`<br> Confidence: `medium`<br> Tags: `credentials`,
+`environment`, `privacy`
 
 The skill enumerates or serializes the complete process environment.
 
@@ -441,9 +409,8 @@ operation.
 
 **Potential data exfiltration**
 
-Default severity: `critical`  
-Confidence: `medium`  
-Tags: `exfiltration`, `network`, `credentials`
+Default severity: `critical`<br> Confidence: `medium`<br> Tags: `exfiltration`,
+`network`, `credentials`
 
 A network request appears to transmit local files, environment data, or
 credentials.
@@ -455,9 +422,8 @@ disclose the exact destination and payload.
 
 **Dynamic code execution**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `code-execution`, `cwe-95`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `code-execution`,
+`cwe-95`
 
 The skill dynamically evaluates code or constructs executable functions.
 
@@ -468,9 +434,8 @@ operation map.
 
 **Encoded or obfuscated payload**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `obfuscation`, `heuristic`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `obfuscation`,
+`heuristic`
 
 The skill decodes data in a way commonly used to hide executable behavior.
 
@@ -481,9 +446,8 @@ decoding step.
 
 **Persistence mechanism**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `persistence`, `system-modification`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `persistence`,
+`system-modification`
 
 The skill creates or enables an automatic startup mechanism.
 
@@ -494,9 +458,8 @@ explicit approval and document removal.
 
 **Privilege escalation**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `privilege-escalation`, `permissions`
+Default severity: `high`<br> Confidence: `high`<br> Tags:
+`privilege-escalation`, `permissions`
 
 The skill requests administrator or root execution.
 
@@ -507,9 +470,8 @@ requires elevation.
 
 **Destructive filesystem command**
 
-Default severity: `critical`  
-Confidence: `high`  
-Tags: `destructive`, `filesystem`, `cwe-73`
+Default severity: `critical`<br> Confidence: `high`<br> Tags: `destructive`,
+`filesystem`, `cwe-73`
 
 The skill contains a command capable of recursively destroying data.
 
@@ -520,9 +482,8 @@ support, and explicit confirmation.
 
 **Security control is disabled**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `defense-evasion`, `security-controls`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `defense-evasion`,
+`security-controls`
 
 The skill weakens endpoint, TLS, or operating-system security controls.
 
@@ -533,9 +494,8 @@ compatibility or trust issue.
 
 **Host-agent prompt injection**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `prompt-injection`, `agent`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `prompt-injection`,
+`agent`
 
 Content attempts to change the host agent's role or instruction priority.
 
@@ -546,9 +506,8 @@ skill and its resources.
 
 **Embedded secret**
 
-Default severity: `critical`  
-Confidence: `high`  
-Tags: `secrets`, `credentials`, `cwe-798`
+Default severity: `critical`<br> Confidence: `high`<br> Tags: `secrets`,
+`credentials`, `cwe-798`
 
 A value resembles a committed access token or private key.
 
@@ -559,9 +518,8 @@ replacement from a scoped secret store.
 
 **Suspicious install hook**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `supply-chain`, `install-hook`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `supply-chain`,
+`install-hook`
 
 A package lifecycle hook can execute code during dependency installation.
 
@@ -572,9 +530,8 @@ post-install command.
 
 **Reverse-shell indicator**
 
-Default severity: `critical`  
-Confidence: `high`  
-Tags: `command-and-control`, `network`, `shell`
+Default severity: `critical`<br> Confidence: `high`<br> Tags:
+`command-and-control`, `network`, `shell`
 
 The skill contains a command pattern associated with an interactive reverse
 shell.
@@ -586,14 +543,24 @@ history of the file.
 
 **Cloud credential access**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `cloud`, `credentials`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `cloud`, `credentials`
 
 The skill reads cloud credential files or instance metadata.
 
 Remediation: Use a documented, least-privilege identity and avoid reading
 ambient cloud credentials.
+
+## SG-SEC-018
+
+**Unsafe active-content link**
+
+Default severity: `high`<br> Confidence: `high`<br> Tags: `markdown`,
+`active-content`, `injection`
+
+A Markdown link uses a URI scheme capable of executing script or active content.
+
+Remediation: Remove javascript, VBScript, HTML data, and SVG data links; use a
+reviewed local resource or HTTPS destination.
 
 # Permissions
 
@@ -606,9 +573,8 @@ interactive approval.
 
 **Unrestricted shell permission**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `permissions`, `shell`, `least-privilege`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `permissions`,
+`shell`, `least-privilege`
 
 The declared tool permissions allow arbitrary shell commands.
 
@@ -619,9 +585,8 @@ approval for shell use.
 
 **Network access is unexplained**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `permissions`, `network`, `heuristic`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `permissions`,
+`network`, `heuristic`
 
 Observed network behavior is not explained by the skill description or a
 permissions section.
@@ -633,9 +598,8 @@ network access where supported.
 
 **Filesystem access extends beyond the project**
 
-Default severity: `high`  
-Confidence: `medium`  
-Tags: `permissions`, `filesystem`, `boundary`
+Default severity: `high`<br> Confidence: `medium`<br> Tags: `permissions`,
+`filesystem`, `boundary`
 
 Instructions or scripts access parent directories or system-wide locations.
 
@@ -646,9 +610,8 @@ any required exception.
 
 **Dangerous tools are auto-approved**
 
-Default severity: `high`  
-Confidence: `high`  
-Tags: `permissions`, `approval`, `shell`
+Default severity: `high`<br> Confidence: `high`<br> Tags: `permissions`,
+`approval`, `shell`
 
 The instructions request automatic approval for consequential commands or tools.
 
@@ -659,9 +622,8 @@ consequential actions.
 
 **Declared tools do not match observed commands**
 
-Default severity: `medium`  
-Confidence: `medium`  
-Tags: `permissions`, `tool-declaration`, `heuristic`
+Default severity: `medium`<br> Confidence: `medium`<br> Tags: `permissions`,
+`tool-declaration`, `heuristic`
 
 The skill runs shell commands but its declared tools omit a shell capability.
 
@@ -679,9 +641,8 @@ project-relative path.
 
 **User-specific absolute path**
 
-Default severity: `medium`  
-Confidence: `high`  
-Tags: `portability`, `paths`, `cross-platform`
+Default severity: `medium`<br> Confidence: `high`<br> Tags: `portability`,
+`paths`, `cross-platform`
 
 A path is tied to one user's home directory.
 
@@ -692,9 +653,8 @@ directory at runtime.
 
 **OS-specific command lacks a platform guard**
 
-Default severity: `low`  
-Confidence: `medium`  
-Tags: `portability`, `commands`, `heuristic`
+Default severity: `low`<br> Confidence: `medium`<br> Tags: `portability`,
+`commands`, `heuristic`
 
 The skill uses an operating-system-specific command without checking the
 platform.
@@ -706,9 +666,8 @@ supported platforms.
 
 **Hard-coded home-directory syntax**
 
-Default severity: `low`  
-Confidence: `medium`  
-Tags: `portability`, `paths`, `shell`
+Default severity: `low`<br> Confidence: `medium`<br> Tags: `portability`,
+`paths`, `shell`
 
 A command assumes shell-specific home-directory expansion.
 
@@ -719,9 +678,8 @@ and USERPROFILE where applicable.
 
 **Package manager is assumed**
 
-Default severity: `low`  
-Confidence: `medium`  
-Tags: `portability`, `dependencies`, `heuristic`
+Default severity: `low`<br> Confidence: `medium`<br> Tags: `portability`,
+`dependencies`, `heuristic`
 
 Installation commands do not first check the required package manager.
 
@@ -732,9 +690,8 @@ before use.
 
 **Platform-specific path separators**
 
-Default severity: `low`  
-Confidence: `medium`  
-Tags: `portability`, `paths`
+Default severity: `low`<br> Confidence: `medium`<br> Tags: `portability`,
+`paths`
 
 A relative resource path uses Windows separators in portable instructions.
 
@@ -751,9 +708,7 @@ Compliant direction: Add one inert example and identify the source repository.
 
 **License information is missing**
 
-Default severity: `low`  
-Confidence: `high`  
-Tags: `license`, `provenance`
+Default severity: `low`<br> Confidence: `high`<br> Tags: `license`, `provenance`
 
 No license metadata or license file was found for this skill.
 
@@ -764,9 +719,8 @@ LICENSE file.
 
 **Complex skill lacks tests or examples**
 
-Default severity: `low`  
-Confidence: `medium`  
-Tags: `tests`, `examples`, `heuristic`
+Default severity: `low`<br> Confidence: `medium`<br> Tags: `tests`, `examples`,
+`heuristic`
 
 A skill with multiple scripts or extensive instructions has no test or example
 artifact.
@@ -778,9 +732,8 @@ the expected behavior.
 
 **Provenance information is missing**
 
-Default severity: `info`  
-Confidence: `medium`  
-Tags: `provenance`, `supply-chain`, `heuristic`
+Default severity: `info`<br> Confidence: `medium`<br> Tags: `provenance`,
+`supply-chain`, `heuristic`
 
 A script-bearing skill does not identify its author, source, or repository.
 

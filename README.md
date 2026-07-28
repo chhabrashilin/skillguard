@@ -45,7 +45,7 @@ never executes scanned code.
 
 ## What the first release includes
 
-- 56 stable rules covering specification, trigger quality, instruction quality,
+- 57 stable rules covering specification, trigger quality, instruction quality,
   security, permissions, portability, and maintainability.
 - Precise file and line locations where static evidence permits.
 - Pretty, versioned JSON, and SARIF 2.1.0 output.
@@ -78,6 +78,7 @@ Important scan options:
 --fail-on <level>
 --ignore <rule-id>
 --config <path>
+--ignore-local-config
 --no-score
 --offline
 --changed [base]
@@ -180,6 +181,13 @@ The action emits `sarif`, `findings`, and single-skill `score` outputs. Findings
 are rebased to repository-relative paths when `path` selects a subdirectory, so
 annotations and code-scanning locations remain accurate.
 
+The Action does not automatically trust a checked-out repository's
+`.skillguard.yml`, because a pull request could weaken its own checks. Pass
+`config: .skillguard.yml` explicitly when that file is protected and should be
+trusted. Remote `github:` scans follow the same rule. Local CLI scans retain
+normal configuration discovery; use `--ignore-local-config` when reviewing an
+untrusted local checkout.
+
 ## Security and privacy
 
 SkillGuard sends nothing during a local scan. Remote scanning contacts only the
@@ -190,7 +198,8 @@ Discovery is bounded to 5,000 files and 5,000 traversed directories. A shared
 scan budget limits all discovered skill packages to 5,000 unique files and 20
 MiB of inventory, with a 1 MiB limit per readable file. Generated and dependency
 directories are skipped, nested skill packages are isolated, and symlinks are
-never followed.
+never followed. Reports are capped at 10,000 findings, and remote clones time
+out after 60 seconds.
 
 Read the [threat model](docs/threat-model.md) and
 [security policy](SECURITY.md).

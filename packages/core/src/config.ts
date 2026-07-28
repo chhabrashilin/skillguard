@@ -31,20 +31,23 @@ const allowedTopLevelKeys = new Set([
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const prototype = Object.getPrototypeOf(value) as unknown;
+  return prototype === Object.prototype || prototype === null;
 }
 
 function severityFromConfig(value: unknown, location: string): Severity {
-  if (
-    typeof value === "string" &&
-    severities.includes(value.toLocaleLowerCase() as Severity)
-  ) {
-    return value.toLocaleLowerCase() as Severity;
+  const normalized =
+    typeof value === "string" ? value.toLocaleLowerCase() : undefined;
+  if (normalized !== undefined && severities.includes(normalized as Severity)) {
+    return normalized as Severity;
   }
-  if (value === "warning") {
+  if (normalized === "warning") {
     return "medium";
   }
-  if (value === "error") {
+  if (normalized === "error") {
     return "high";
   }
   throw new SkillGuardError(
@@ -70,6 +73,9 @@ function parseRuleOverride(value: unknown, ruleId: string): RuleOverride {
       throw new SkillGuardError(
         `Unknown key in rules.${ruleId}: ${unknown.join(", ")}`,
       );
+    }
+    if (value.enabled !== undefined && typeof value.enabled !== "boolean") {
+      throw new SkillGuardError(`rules.${ruleId}.enabled must be a boolean.`);
     }
     return {
       disabled: value.enabled === false,
@@ -150,7 +156,8 @@ function parseConfig(value: unknown): SkillGuardConfig {
           : undefined;
   if (
     extended === undefined ||
-    extended.some((entry) => entry !== "recommended")
+    extended.length !== 1 ||
+    extended[0] !== "recommended"
   ) {
     throw new SkillGuardError(
       "extends currently supports only the built-in recommended ruleset.",
@@ -227,7 +234,11 @@ export async function findConfiguration(
 export async function loadConfiguration(
   explicitPath: string | undefined,
   startPath: string,
+  discover = true,
 ): Promise<{ config: SkillGuardConfig; path?: string }> {
+  if (explicitPath === undefined && !discover) {
+    return { config: structuredClone(defaultConfig) };
+  }
   const configurationPath = await findConfiguration(explicitPath, startPath);
   if (configurationPath === undefined) {
     return { config: structuredClone(defaultConfig) };

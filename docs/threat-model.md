@@ -17,7 +17,10 @@ explicit configuration are inside the trusted computing base.
 - Discovery skips dependency, generated, VCS, and cache directories.
 - Individual readable files are limited to 1 MiB, inventories to 5,000 files,
   and total file bytes to 20 MiB. The inventory budget is shared across every
-  skill in one scan, and discovery also bounds files and traversed directories.
+  skill in one scan, discovery also bounds files and traversed directories, and
+  reports stop at 10,000 findings.
+- Text is read through one regular-file handle into a fixed-size buffer, so a
+  file that grows after inspection cannot bypass the per-file limit.
 - Direct symlink targets and symlinked configuration or baseline files are
   rejected. Symlinked package entries and references are not followed.
 - Nested skill roots are isolated so a parent package cannot duplicate or
@@ -32,6 +35,8 @@ explicit configuration are inside the trusted computing base.
   accepted.
 - Clones are shallow, single-branch, non-interactive, and do not fetch
   submodules or LFS objects.
+- Remote clones time out after 60 seconds and cannot supply their own scanner
+  configuration unless the caller provides an explicit trusted config path.
 - File-protocol transport is disabled.
 - Temporary clone directories use an unpredictable OS-managed name and are
   boundary-checked before recursive removal.
@@ -39,7 +44,9 @@ explicit configuration are inside the trusted computing base.
 ### Report injection
 
 - Terminal control sequences and non-printing control characters are removed.
-- SARIF values are sanitized and locations remain repository-relative.
+- SARIF values are sanitized, path segments are URI-encoded, source-root
+  metadata identifies the actual Action workspace, and locations remain
+  repository-relative.
 - Secret-like evidence is redacted centrally before fingerprinting or reporting,
   including tokens, bearer credentials, key-value secrets, and private keys.
 - JSON is serialized through the platform encoder.
@@ -48,6 +55,8 @@ explicit configuration are inside the trusted computing base.
 
 - Scanning needs only `contents: read`.
 - Code-scanning upload is explicit and needs `security-events: write`.
+- SARIF output refuses symlink destinations, creates missing directories safely
+  inside the workspace, and is replaced atomically.
 - Upload errors, including expected fork restrictions, do not erase the local
   scan result.
 - The action does not write pull-request comments.
@@ -79,11 +88,16 @@ so a serious finding cannot be hidden by unrelated quality points.
 - External links are not fetched or freshness-checked.
 - Archives, package registries, non-GitHub remotes, Git submodules, and local
   model review are intentionally unsupported.
+- Git does not provide a portable hard byte cap for clone transfer or checkout.
+  Remote clones have a 60-second timeout, and discovery/inventory limits apply
+  immediately after checkout, but a very large default branch can consume
+  temporary disk before those post-clone checks run.
 - Symlinks are skipped rather than modeled, so a package depending on a
   legitimate symlink may report a broken reference.
 - Changed-skill scanning needs the Git base commit locally; otherwise it falls
   back to a full scan. It also scans fully when a configuration above a
-  subdirectory target could otherwise be missed.
+  subdirectory target could otherwise be missed. Git revisions are constrained,
+  deletions are included, and external diff/text-conversion hooks are disabled.
 - Direct SARIF upload uses GitHub's REST API and may be unavailable for fork
   pull requests with restricted tokens.
 

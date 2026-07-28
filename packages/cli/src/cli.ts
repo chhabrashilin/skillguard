@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { access, mkdir, rename, writeFile } from "node:fs/promises";
+import { access, lstat, mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import process from "node:process";
 
@@ -8,6 +8,7 @@ import {
   SkillGuardError,
   builtInRules,
   createBaseline,
+  escapeTerminal,
   findRule,
   formatReport,
   ruleCategories,
@@ -28,6 +29,7 @@ interface ScanCommandOptions {
   failOn?: Severity;
   ignore?: string[];
   config?: string;
+  ignoreLocalConfig: boolean;
   score: boolean;
   offline: boolean;
   changed?: boolean | string;
@@ -39,6 +41,13 @@ interface ScanCommandOptions {
 
 function collect(value: string, previous: string[]): string[] {
   return [...previous, value];
+}
+
+function safeDiagnostic(value: string): string {
+  return value
+    .split(/\r\n|\r|\n/u)
+    .map((line) => escapeTerminal(line))
+    .join("\n");
 }
 
 function severityValue(value: string): Severity {
@@ -103,6 +112,7 @@ async function runScan(
     typeof options.changed === "string" ? options.changed : undefined;
   const result = await scan(target, {
     ...(options.config === undefined ? {} : { configPath: options.config }),
+    discoverConfig: !options.ignoreLocalConfig,
     ...(options.severity === undefined ? {} : { severity: options.severity }),
     ...(options.failOn === undefined ? {} : { failOn: options.failOn }),
     ...(options.ignore === undefined ? {} : { ignoreRuleIds: options.ignore }),
@@ -113,10 +123,18 @@ async function runScan(
     changed: options.changed !== undefined && options.changed !== false,
     ...(changedBase === undefined ? {} : { changedBase }),
   });
+  const sarifSourceRoot =
+    options.format === "sarif" &&
+    !/^(?:github:|[A-Za-z][A-Za-z0-9+.-]*:\/\/)/u.test(target)
+      ? await lstat(resolve(target)).then((stats) =>
+          stats.isDirectory() ? resolve(target) : dirname(resolve(target)),
+        )
+      : undefined;
   const report = formatReport(result, options.format, {
     score: options.score,
     quiet: options.quiet,
     color: process.stdout.isTTY,
+    ...(sarifSourceRoot === undefined ? {} : { sarifSourceRoot }),
   });
 
   if (options.output === undefined) {
@@ -161,6 +179,11 @@ function addScanOptions(command: Command): Command {
       [],
     )
     .option("--config <path>", "configuration file")
+    .option(
+      "--ignore-local-config",
+      "do not discover configuration inside or above the scan target",
+      false,
+    )
     .option("--no-score", "hide scoring from pretty output")
     .option("--offline", "reject remote targets", false)
     .option(
@@ -277,13 +300,24 @@ program
   .option("--force", "replace existing generated files", false)
   .action(async (options: { githubAction: boolean; force: boolean }) => {
     const configPath = resolve(".skillguard.yml");
+    const workflowPath = resolve(".github/workflows/skillguard.yml");
     if (!options.force) {
-      const exists = await access(configPath)
+      const configExists = await access(configPath)
         .then(() => true)
         .catch(() => false);
-      if (exists) {
+      if (configExists) {
         throw new SkillGuardError(
           ".skillguard.yml already exists; use --force to replace it.",
+        );
+      }
+      const workflowExists =
+        options.githubAction &&
+        (await access(workflowPath)
+          .then(() => true)
+          .catch(() => false));
+      if (workflowExists) {
+        throw new SkillGuardError(
+          ".github/workflows/skillguard.yml already exists; use --force to replace it.",
         );
       }
     }
@@ -306,17 +340,6 @@ program
     process.stdout.write("Created .skillguard.yml\n");
 
     if (options.githubAction) {
-      const workflowPath = resolve(".github/workflows/skillguard.yml");
-      if (!options.force) {
-        const exists = await access(workflowPath)
-          .then(() => true)
-          .catch(() => false);
-        if (exists) {
-          throw new SkillGuardError(
-            ".github/workflows/skillguard.yml already exists; use --force to replace it.",
-          );
-        }
-      }
       await writeOutput(
         workflowPath,
         [
@@ -376,7 +399,7 @@ baseline
         `${JSON.stringify(generated, null, 2)}\n`,
       );
       process.stdout.write(
-        `Recorded ${generated.fingerprints.length} existing finding${generated.fingerprints.length === 1 ? "" : "s"} in ${options.output}.\nBaselines suppress findings; they do not resolve risk.\n`,
+        `Recorded ${generated.fingerprints.length} existing finding${generated.fingerprints.length === 1 ? "" : "s"} in ${escapeTerminal(options.output)}.\nBaselines suppress findings; they do not resolve risk.\n`,
       );
     },
   );
@@ -393,7 +416,7 @@ async function main(): Promise<void> {
         process.exitCode = 0;
         return;
       }
-      process.stderr.write(`skillguard: ${error.message}\n`);
+      process.stderr.write(`skillguard: ${safeDiagnostic(error.message)}\n`);
       process.exitCode = 2;
       return;
     }
@@ -401,13 +424,13 @@ async function main(): Promise<void> {
       error instanceof Error
         ? error.message
         : "An unknown scan error occurred.";
-    process.stderr.write(`skillguard: ${message}\n`);
+    process.stderr.write(`skillguard: ${safeDiagnostic(message)}\n`);
     if (
       process.argv.includes("--verbose") &&
       error instanceof Error &&
       error.stack !== undefined
     ) {
-      process.stderr.write(`${error.stack}\n`);
+      process.stderr.write(`${safeDiagnostic(error.stack)}\n`);
     }
     process.exitCode = 2;
   }

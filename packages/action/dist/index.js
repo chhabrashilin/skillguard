@@ -2092,9 +2092,9 @@ var require_dispatcher_base = __commonJS({
       }
       close(callback) {
         if (callback === void 0) {
-          return new Promise((resolve6, reject) => {
+          return new Promise((resolve7, reject) => {
             this.close((err, data) => {
-              return err ? reject(err) : resolve6(data);
+              return err ? reject(err) : resolve7(data);
             });
           });
         }
@@ -2132,12 +2132,12 @@ var require_dispatcher_base = __commonJS({
           err = null;
         }
         if (callback === void 0) {
-          return new Promise((resolve6, reject) => {
+          return new Promise((resolve7, reject) => {
             this.destroy(err, (err2, data) => {
               return err2 ? (
                 /* istanbul ignore next: should never error */
                 reject(err2)
-              ) : resolve6(data);
+              ) : resolve7(data);
             });
           });
         }
@@ -4404,8 +4404,8 @@ var require_util2 = __commonJS({
     function createDeferredPromise() {
       let res;
       let rej;
-      const promise = new Promise((resolve6, reject) => {
-        res = resolve6;
+      const promise = new Promise((resolve7, reject) => {
+        res = resolve7;
         rej = reject;
       });
       return { promise, resolve: res, reject: rej };
@@ -5717,7 +5717,7 @@ var require_client_h1 = __commonJS({
       kResume,
       kHTTPContext
     } = require_symbols();
-    var constants3 = require_constants2();
+    var constants4 = require_constants2();
     var EMPTY_BUF = Buffer.alloc(0);
     var FastBuffer = Buffer[Symbol.species];
     var addListener = util.addListener;
@@ -5792,7 +5792,7 @@ var require_client_h1 = __commonJS({
       constructor(client, socket, { exports: exports2 }) {
         assert(Number.isFinite(client[kMaxHeadersSize]) && client[kMaxHeadersSize] > 0);
         this.llhttp = exports2;
-        this.ptr = this.llhttp.llhttp_alloc(constants3.TYPE.RESPONSE);
+        this.ptr = this.llhttp.llhttp_alloc(constants4.TYPE.RESPONSE);
         this.client = client;
         this.socket = socket;
         this.timeout = null;
@@ -5887,11 +5887,11 @@ var require_client_h1 = __commonJS({
             currentBufferRef = null;
           }
           const offset = llhttp.llhttp_get_error_pos(this.ptr) - currentBufferPtr;
-          if (ret !== constants3.ERROR.OK) {
+          if (ret !== constants4.ERROR.OK) {
             const body = data.subarray(offset);
-            if (ret === constants3.ERROR.PAUSED_UPGRADE) {
+            if (ret === constants4.ERROR.PAUSED_UPGRADE) {
               this.onUpgrade(body);
-            } else if (ret === constants3.ERROR.PAUSED) {
+            } else if (ret === constants4.ERROR.PAUSED) {
               this.paused = true;
               socket.unshift(body);
             } else {
@@ -5914,10 +5914,10 @@ var require_client_h1 = __commonJS({
         } finally {
           currentParser = null;
         }
-        if (ret === constants3.ERROR.OK) {
+        if (ret === constants4.ERROR.OK) {
           return null;
         }
-        if (ret === constants3.ERROR.PAUSED || ret === constants3.ERROR.PAUSED_UPGRADE) {
+        if (ret === constants4.ERROR.PAUSED || ret === constants4.ERROR.PAUSED_UPGRADE) {
           this.paused = true;
           return null;
         }
@@ -5934,7 +5934,7 @@ var require_client_h1 = __commonJS({
           const len = new Uint8Array(llhttp.memory.buffer, ptr).indexOf(0);
           message = "Response does not match the HTTP/1.1 protocol (" + Buffer.from(llhttp.memory.buffer, ptr, len).toString() + ")";
         }
-        return new HTTPParserError(message, constants3.ERROR[ret], data);
+        return new HTTPParserError(message, constants4.ERROR[ret], data);
       }
       destroy() {
         assert(this.ptr != null);
@@ -6113,7 +6113,7 @@ var require_client_h1 = __commonJS({
           socket[kBlocking] = false;
           client[kResume]();
         }
-        return pause ? constants3.ERROR.PAUSED : 0;
+        return pause ? constants4.ERROR.PAUSED : 0;
       }
       onBody(buf) {
         const { client, socket, statusCode, maxResponseSize } = this;
@@ -6135,7 +6135,7 @@ var require_client_h1 = __commonJS({
         }
         this.bytesRead += buf.length;
         if (request.onData(buf) === false) {
-          return constants3.ERROR.PAUSED;
+          return constants4.ERROR.PAUSED;
         }
       }
       onMessageComplete() {
@@ -6171,13 +6171,13 @@ var require_client_h1 = __commonJS({
         if (socket[kWriting]) {
           assert(client[kRunning] === 0);
           util.destroy(socket, new InformationalError("reset"));
-          return constants3.ERROR.PAUSED;
+          return constants4.ERROR.PAUSED;
         } else if (!shouldKeepAlive) {
           util.destroy(socket, new InformationalError("reset"));
-          return constants3.ERROR.PAUSED;
+          return constants4.ERROR.PAUSED;
         } else if (socket[kReset] && client[kRunning] === 0) {
           util.destroy(socket, new InformationalError("reset"));
-          return constants3.ERROR.PAUSED;
+          return constants4.ERROR.PAUSED;
         } else if (client[kPipelining] == null || client[kPipelining] === 1) {
           setImmediate(() => client[kResume]());
         } else {
@@ -6651,12 +6651,12 @@ upgrade: ${upgrade}\r
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve6, reject) => {
+      const waitForDrain = () => new Promise((resolve7, reject) => {
         assert(callback === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback = resolve6;
+          callback = resolve7;
         }
       });
       socket.on("close", onDrain).on("drain", onDrain);
@@ -7293,12 +7293,12 @@ var require_client_h2 = __commonJS({
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve6, reject) => {
+      const waitForDrain = () => new Promise((resolve7, reject) => {
         assert(callback === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback = resolve6;
+          callback = resolve7;
         }
       });
       h2stream.on("close", onDrain).on("drain", onDrain);
@@ -7776,16 +7776,16 @@ var require_client = __commonJS({
         return this[kNeedDrain] < 2;
       }
       async [kClose]() {
-        return new Promise((resolve6) => {
+        return new Promise((resolve7) => {
           if (this[kSize]) {
-            this[kClosedResolve] = resolve6;
+            this[kClosedResolve] = resolve7;
           } else {
-            resolve6(null);
+            resolve7(null);
           }
         });
       }
       async [kDestroy](err) {
-        return new Promise((resolve6) => {
+        return new Promise((resolve7) => {
           const requests = this[kQueue].splice(this[kPendingIdx]);
           for (let i = 0; i < requests.length; i++) {
             const request = requests[i];
@@ -7796,7 +7796,7 @@ var require_client = __commonJS({
               this[kClosedResolve]();
               this[kClosedResolve] = null;
             }
-            resolve6(null);
+            resolve7(null);
           };
           if (this[kHTTPContext]) {
             this[kHTTPContext].destroy(err, callback);
@@ -7847,7 +7847,7 @@ var require_client = __commonJS({
         });
       }
       try {
-        const socket = await new Promise((resolve6, reject) => {
+        const socket = await new Promise((resolve7, reject) => {
           client[kConnector]({
             host,
             hostname,
@@ -7859,7 +7859,7 @@ var require_client = __commonJS({
             if (err) {
               reject(err);
             } else {
-              resolve6(socket2);
+              resolve7(socket2);
             }
           });
         });
@@ -8195,8 +8195,8 @@ var require_pool_base = __commonJS({
         if (this[kQueue].isEmpty()) {
           await Promise.all(this[kClients].map((c) => c.close()));
         } else {
-          await new Promise((resolve6) => {
-            this[kClosedResolve] = resolve6;
+          await new Promise((resolve7) => {
+            this[kClosedResolve] = resolve7;
           });
         }
       }
@@ -9439,7 +9439,7 @@ var require_readable = __commonJS({
         if (this._readableState.closeEmitted) {
           return null;
         }
-        return await new Promise((resolve6, reject) => {
+        return await new Promise((resolve7, reject) => {
           if (this[kContentLength] > limit) {
             this.destroy(new AbortError());
           }
@@ -9452,7 +9452,7 @@ var require_readable = __commonJS({
             if (signal?.aborted) {
               reject(signal.reason ?? new AbortError());
             } else {
-              resolve6(null);
+              resolve7(null);
             }
           }).on("error", noop).on("data", function(chunk) {
             limit -= chunk.length;
@@ -9471,7 +9471,7 @@ var require_readable = __commonJS({
     }
     async function consume(stream, type) {
       assert(!stream[kConsume]);
-      return new Promise((resolve6, reject) => {
+      return new Promise((resolve7, reject) => {
         if (isUnusable(stream)) {
           const rState = stream._readableState;
           if (rState.destroyed && rState.closeEmitted === false) {
@@ -9488,7 +9488,7 @@ var require_readable = __commonJS({
             stream[kConsume] = {
               type,
               stream,
-              resolve: resolve6,
+              resolve: resolve7,
               reject,
               length: 0,
               body: []
@@ -9558,18 +9558,18 @@ var require_readable = __commonJS({
       return buffer;
     }
     function consumeEnd(consume2) {
-      const { type, body, resolve: resolve6, stream, length } = consume2;
+      const { type, body, resolve: resolve7, stream, length } = consume2;
       try {
         if (type === "text") {
-          resolve6(chunksDecode(body, length));
+          resolve7(chunksDecode(body, length));
         } else if (type === "json") {
-          resolve6(JSON.parse(chunksDecode(body, length)));
+          resolve7(JSON.parse(chunksDecode(body, length)));
         } else if (type === "arrayBuffer") {
-          resolve6(chunksConcat(body, length).buffer);
+          resolve7(chunksConcat(body, length).buffer);
         } else if (type === "blob") {
-          resolve6(new Blob(body, { type: stream[kContentType] }));
+          resolve7(new Blob(body, { type: stream[kContentType] }));
         } else if (type === "bytes") {
-          resolve6(chunksConcat(body, length));
+          resolve7(chunksConcat(body, length));
         }
         consumeFinish(consume2);
       } catch (err) {
@@ -9826,9 +9826,9 @@ var require_api_request = __commonJS({
     };
     function request(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve6, reject) => {
+        return new Promise((resolve7, reject) => {
           request.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve6(data);
+            return err ? reject(err) : resolve7(data);
           });
         });
       }
@@ -10051,9 +10051,9 @@ var require_api_stream = __commonJS({
     };
     function stream(opts, factory, callback) {
       if (callback === void 0) {
-        return new Promise((resolve6, reject) => {
+        return new Promise((resolve7, reject) => {
           stream.call(this, opts, factory, (err, data) => {
-            return err ? reject(err) : resolve6(data);
+            return err ? reject(err) : resolve7(data);
           });
         });
       }
@@ -10338,9 +10338,9 @@ var require_api_upgrade = __commonJS({
     };
     function upgrade(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve6, reject) => {
+        return new Promise((resolve7, reject) => {
           upgrade.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve6(data);
+            return err ? reject(err) : resolve7(data);
           });
         });
       }
@@ -10432,9 +10432,9 @@ var require_api_connect = __commonJS({
     };
     function connect(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve6, reject) => {
+        return new Promise((resolve7, reject) => {
           connect.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve6(data);
+            return err ? reject(err) : resolve7(data);
           });
         });
       }
@@ -14296,7 +14296,7 @@ var require_fetch = __commonJS({
       function dispatch({ body }) {
         const url = requestCurrentURL(request);
         const agent = fetchParams.controller.dispatcher;
-        return new Promise((resolve6, reject) => agent.dispatch(
+        return new Promise((resolve7, reject) => agent.dispatch(
           {
             path: url.pathname + url.search,
             origin: url.origin,
@@ -14372,7 +14372,7 @@ var require_fetch = __commonJS({
                 }
               }
               const onError = this.onError.bind(this);
-              resolve6({
+              resolve7({
                 status,
                 statusText,
                 headersList,
@@ -14418,7 +14418,7 @@ var require_fetch = __commonJS({
               for (let i = 0; i < rawHeaders.length; i += 2) {
                 headersList.append(bufferToLowerCasedHeaderName(rawHeaders[i]), rawHeaders[i + 1].toString("latin1"), true);
               }
-              resolve6({
+              resolve7({
                 status,
                 statusText: STATUS_CODES[status],
                 headersList,
@@ -18148,8 +18148,8 @@ var require_util8 = __commonJS({
       return true;
     }
     function delay(ms) {
-      return new Promise((resolve6) => {
-        setTimeout(resolve6, ms).unref();
+      return new Promise((resolve7) => {
+        setTimeout(resolve7, ms).unref();
       });
     }
     module.exports = {
@@ -22790,10 +22790,10 @@ var require_resolve_block_map = __commonJS({
       let offset = bm.offset;
       let commentEnd = null;
       for (const collItem of bm.items) {
-        const { start, key, sep: sep3, value } = collItem;
+        const { start, key, sep: sep4, value } = collItem;
         const keyProps = resolveProps.resolveProps(start, {
           indicator: "explicit-key-ind",
-          next: key ?? sep3?.[0],
+          next: key ?? sep4?.[0],
           offset,
           onError,
           parentIndent: bm.indent,
@@ -22807,7 +22807,7 @@ var require_resolve_block_map = __commonJS({
             else if ("indent" in key && key.indent !== bm.indent)
               onError(offset, "BAD_INDENT", startColMsg);
           }
-          if (!keyProps.anchor && !keyProps.tag && !sep3) {
+          if (!keyProps.anchor && !keyProps.tag && !sep4) {
             commentEnd = keyProps.end;
             if (keyProps.comment) {
               if (map.comment)
@@ -22831,7 +22831,7 @@ var require_resolve_block_map = __commonJS({
         ctx.atKey = false;
         if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
           onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
-        const valueProps = resolveProps.resolveProps(sep3 ?? [], {
+        const valueProps = resolveProps.resolveProps(sep4 ?? [], {
           indicator: "map-value-ind",
           next: value,
           offset: keyNode.range[2],
@@ -22847,7 +22847,7 @@ var require_resolve_block_map = __commonJS({
             if (ctx.options.strict && keyProps.start < valueProps.found.offset - 1024)
               onError(keyNode.range, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit block mapping key");
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep3, null, valueProps, onError);
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep4, null, valueProps, onError);
           if (ctx.schema.compat)
             utilFlowIndentCheck.flowIndentCheck(bm.indent, value, onError);
           offset = valueNode.range[2];
@@ -22938,7 +22938,7 @@ var require_resolve_end = __commonJS({
       let comment = "";
       if (end) {
         let hasSpace = false;
-        let sep3 = "";
+        let sep4 = "";
         for (const token of end) {
           const { source, type } = token;
           switch (type) {
@@ -22952,13 +22952,13 @@ var require_resolve_end = __commonJS({
               if (!comment)
                 comment = cb;
               else
-                comment += sep3 + cb;
-              sep3 = "";
+                comment += sep4 + cb;
+              sep4 = "";
               break;
             }
             case "newline":
               if (comment)
-                sep3 += source;
+                sep4 += source;
               hasSpace = true;
               break;
             default:
@@ -23001,18 +23001,18 @@ var require_resolve_flow_collection = __commonJS({
       let offset = fc.offset + fc.start.source.length;
       for (let i = 0; i < fc.items.length; ++i) {
         const collItem = fc.items[i];
-        const { start, key, sep: sep3, value } = collItem;
+        const { start, key, sep: sep4, value } = collItem;
         const props = resolveProps.resolveProps(start, {
           flow: fcName,
           indicator: "explicit-key-ind",
-          next: key ?? sep3?.[0],
+          next: key ?? sep4?.[0],
           offset,
           onError,
           parentIndent: fc.indent,
           startOnNewline: false
         });
         if (!props.found) {
-          if (!props.anchor && !props.tag && !sep3 && !value) {
+          if (!props.anchor && !props.tag && !sep4 && !value) {
             if (i === 0 && props.comma)
               onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
             else if (i < fc.items.length - 1)
@@ -23066,8 +23066,8 @@ var require_resolve_flow_collection = __commonJS({
             }
           }
         }
-        if (!isMap2 && !sep3 && !props.found) {
-          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep3, null, props, onError);
+        if (!isMap2 && !sep4 && !props.found) {
+          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep4, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
           if (isBlock(value))
@@ -23079,7 +23079,7 @@ var require_resolve_flow_collection = __commonJS({
           if (isBlock(key))
             onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
           ctx.atKey = false;
-          const valueProps = resolveProps.resolveProps(sep3 ?? [], {
+          const valueProps = resolveProps.resolveProps(sep4 ?? [], {
             flow: fcName,
             indicator: "map-value-ind",
             next: value,
@@ -23090,8 +23090,8 @@ var require_resolve_flow_collection = __commonJS({
           });
           if (valueProps.found) {
             if (!isMap2 && !props.found && ctx.options.strict) {
-              if (sep3)
-                for (const st of sep3) {
+              if (sep4)
+                for (const st of sep4) {
                   if (st === valueProps.found)
                     break;
                   if (st.type === "newline") {
@@ -23108,7 +23108,7 @@ var require_resolve_flow_collection = __commonJS({
             else
               onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep3, null, valueProps, onError) : null;
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep4, null, valueProps, onError) : null;
           if (valueNode) {
             if (isBlock(value))
               onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
@@ -23288,7 +23288,7 @@ var require_resolve_block_scalar = __commonJS({
           chompStart = i + 1;
       }
       let value = "";
-      let sep3 = "";
+      let sep4 = "";
       let prevMoreIndented = false;
       for (let i = 0; i < contentStart; ++i)
         value += lines[i][0].slice(trimIndent) + "\n";
@@ -23305,24 +23305,24 @@ var require_resolve_block_scalar = __commonJS({
           indent = "";
         }
         if (type === Scalar.Scalar.BLOCK_LITERAL) {
-          value += sep3 + indent.slice(trimIndent) + content;
-          sep3 = "\n";
+          value += sep4 + indent.slice(trimIndent) + content;
+          sep4 = "\n";
         } else if (indent.length > trimIndent || content[0] === "	") {
-          if (sep3 === " ")
-            sep3 = "\n";
-          else if (!prevMoreIndented && sep3 === "\n")
-            sep3 = "\n\n";
-          value += sep3 + indent.slice(trimIndent) + content;
-          sep3 = "\n";
+          if (sep4 === " ")
+            sep4 = "\n";
+          else if (!prevMoreIndented && sep4 === "\n")
+            sep4 = "\n\n";
+          value += sep4 + indent.slice(trimIndent) + content;
+          sep4 = "\n";
           prevMoreIndented = true;
         } else if (content === "") {
-          if (sep3 === "\n")
+          if (sep4 === "\n")
             value += "\n";
           else
-            sep3 = "\n";
+            sep4 = "\n";
         } else {
-          value += sep3 + content;
-          sep3 = " ";
+          value += sep4 + content;
+          sep4 = " ";
           prevMoreIndented = false;
         }
       }
@@ -23504,25 +23504,25 @@ var require_resolve_flow_scalar = __commonJS({
       if (!match)
         return source;
       let res = match[1];
-      let sep3 = " ";
+      let sep4 = " ";
       let pos = first.lastIndex;
       line.lastIndex = pos;
       while (match = line.exec(source)) {
         if (match[1] === "") {
-          if (sep3 === "\n")
-            res += sep3;
+          if (sep4 === "\n")
+            res += sep4;
           else
-            sep3 = "\n";
+            sep4 = "\n";
         } else {
-          res += sep3 + match[1];
-          sep3 = " ";
+          res += sep4 + match[1];
+          sep4 = " ";
         }
         pos = line.lastIndex;
       }
       const last = /[ \t]*(.*)/sy;
       last.lastIndex = pos;
       match = last.exec(source);
-      return res + sep3 + (match?.[1] ?? "");
+      return res + sep4 + (match?.[1] ?? "");
     }
     function doubleQuotedValue(source, onError) {
       let res = "";
@@ -24332,14 +24332,14 @@ var require_cst_stringify = __commonJS({
         }
       }
     }
-    function stringifyItem({ start, key, sep: sep3, value }) {
+    function stringifyItem({ start, key, sep: sep4, value }) {
       let res = "";
       for (const st of start)
         res += st.source;
       if (key)
         res += stringifyToken(key);
-      if (sep3)
-        for (const st of sep3)
+      if (sep4)
+        for (const st of sep4)
           res += st.source;
       if (value)
         res += stringifyToken(value);
@@ -25506,18 +25506,18 @@ var require_parser = __commonJS({
         if (this.type === "map-value-ind") {
           const prev = getPrevProps(this.peek(2));
           const start = getFirstKeyStartProps(prev);
-          let sep3;
+          let sep4;
           if (scalar.end) {
-            sep3 = scalar.end;
-            sep3.push(this.sourceToken);
+            sep4 = scalar.end;
+            sep4.push(this.sourceToken);
             delete scalar.end;
           } else
-            sep3 = [this.sourceToken];
+            sep4 = [this.sourceToken];
           const map = {
             type: "block-map",
             offset: scalar.offset,
             indent: scalar.indent,
-            items: [{ start, key: scalar, sep: sep3 }]
+            items: [{ start, key: scalar, sep: sep4 }]
           };
           this.onKeyLine = true;
           this.stack[this.stack.length - 1] = map;
@@ -25670,15 +25670,15 @@ var require_parser = __commonJS({
                 } else if (isFlowToken(it.key) && !includesToken(it.sep, "newline")) {
                   const start2 = getFirstKeyStartProps(it.start);
                   const key = it.key;
-                  const sep3 = it.sep;
-                  sep3.push(this.sourceToken);
+                  const sep4 = it.sep;
+                  sep4.push(this.sourceToken);
                   delete it.key;
                   delete it.sep;
                   this.stack.push({
                     type: "block-map",
                     offset: this.offset,
                     indent: this.indent,
-                    items: [{ start: start2, key, sep: sep3 }]
+                    items: [{ start: start2, key, sep: sep4 }]
                   });
                 } else if (start.length > 0) {
                   it.sep = it.sep.concat(start, this.sourceToken);
@@ -25872,13 +25872,13 @@ var require_parser = __commonJS({
             const prev = getPrevProps(parent);
             const start = getFirstKeyStartProps(prev);
             fixFlowSeqItems(fc);
-            const sep3 = fc.end.splice(1, fc.end.length);
-            sep3.push(this.sourceToken);
+            const sep4 = fc.end.splice(1, fc.end.length);
+            sep4.push(this.sourceToken);
             const map = {
               type: "block-map",
               offset: fc.offset,
               indent: fc.indent,
-              items: [{ start, key: fc, sep: sep3 }]
+              items: [{ start, key: fc, sep: sep4 }]
             };
             this.onKeyLine = true;
             this.stack[this.stack.length - 1] = map;
@@ -26157,8 +26157,18 @@ var require_dist = __commonJS({
 });
 
 // src/index.ts
-import { lstat as lstat4, readFile as readFile2, stat as stat4, writeFile as writeFile2 } from "node:fs/promises";
-import { dirname as dirname7, isAbsolute as isAbsolute2, relative as relative6, resolve as resolve5, sep as sep2 } from "node:path";
+import { randomUUID as randomUUID2 } from "node:crypto";
+import {
+  lstat as lstat4,
+  mkdir as mkdir2,
+  readFile,
+  rename as rename2,
+  rm as rm3,
+  stat as stat4,
+  writeFile as writeFile2
+} from "node:fs/promises";
+import { dirname as dirname7, isAbsolute as isAbsolute2, join as join2, relative as relative6, resolve as resolve6, sep as sep3 } from "node:path";
+import { pathToFileURL as pathToFileURL2 } from "node:url";
 import { gzipSync } from "node:zlib";
 
 // ../../node_modules/@actions/core/lib/command.js
@@ -26323,11 +26333,11 @@ import { EOL as EOL3 } from "os";
 import { constants, promises } from "fs";
 var __awaiter = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve6) {
-      resolve6(value);
+    return value instanceof P ? value : new P(function(resolve7) {
+      resolve7(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve6, reject) {
+  return new (P || (P = Promise))(function(resolve7, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -26343,7 +26353,7 @@ var __awaiter = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve6(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve7(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -26682,7 +26692,8 @@ var SkillGuardError = class extends Error {
 
 // ../core/dist/utils.js
 import { createHash } from "node:crypto";
-import { lstat as lstat2, readdir as readdir2, readFile, realpath } from "node:fs/promises";
+import { constants as constants3 } from "node:fs";
+import { lstat as lstat2, open as open2, readdir as readdir2, realpath } from "node:fs/promises";
 import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
 var MAX_FILE_SIZE = 1024 * 1024;
 var MAX_TOTAL_SIZE = 20 * 1024 * 1024;
@@ -26760,7 +26771,7 @@ function escapeTerminal(value) {
     // eslint-disable-next-line no-control-regex
     /(?:\u001B(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007]*(?:\u0007|\u001B\\)|[PX^_][^\u001B]*(?:\u001B\\)))/gu,
     ""
-  ).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/gu, "\uFFFD");
+  ).replace(/[\t\n\r]+/gu, " ").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/gu, "\uFFFD").replace(/[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/gu, "\uFFFD");
 }
 function findingFingerprint(finding) {
   return createHash("sha256").update([
@@ -26795,14 +26806,42 @@ function ruleIdMatches(pattern, ruleId) {
   return wildcardMatches(pattern, ruleId);
 }
 async function readTextFileBounded(filePath) {
-  const fileStats = await lstat2(filePath);
-  if (fileStats.isSymbolicLink() || !fileStats.isFile()) {
+  const pathStats = await lstat2(filePath);
+  if (pathStats.isSymbolicLink() || !pathStats.isFile()) {
     throw new SkillGuardError(`Refusing to read ${filePath}: expected a regular file and will not follow symbolic links.`);
   }
-  if (fileStats.size > MAX_FILE_SIZE) {
+  if (pathStats.size > MAX_FILE_SIZE) {
     throw new SkillGuardError(`Refusing to read ${filePath}: file exceeds the ${MAX_FILE_SIZE.toLocaleString()} byte limit.`);
   }
-  return readFile(filePath, "utf8");
+  let handle;
+  try {
+    handle = await open2(filePath, constants3.O_RDONLY | (process.platform === "win32" ? 0 : constants3.O_NOFOLLOW ?? 0));
+  } catch (error2) {
+    throw new SkillGuardError(`Unable to open regular file: ${filePath}`, {
+      cause: error2
+    });
+  }
+  try {
+    const openedStats = await handle.stat();
+    if (!openedStats.isFile() || openedStats.dev !== pathStats.dev || openedStats.ino !== pathStats.ino) {
+      throw new SkillGuardError(`Refusing to read ${filePath}: the file changed while it was being opened.`);
+    }
+    const buffer = Buffer.allocUnsafe(MAX_FILE_SIZE + 1);
+    let totalBytes = 0;
+    while (totalBytes < buffer.length) {
+      const { bytesRead } = await handle.read(buffer, totalBytes, buffer.length - totalBytes, totalBytes);
+      if (bytesRead === 0) {
+        break;
+      }
+      totalBytes += bytesRead;
+    }
+    if (totalBytes > MAX_FILE_SIZE) {
+      throw new SkillGuardError(`Refusing to read ${filePath}: file exceeds the ${MAX_FILE_SIZE.toLocaleString()} byte limit.`);
+    }
+    return buffer.subarray(0, totalBytes).toString("utf8");
+  } finally {
+    await handle.close();
+  }
 }
 async function inventoryFiles(rootPath, manifestPath, signal, excludedDirectories = /* @__PURE__ */ new Set(), budget) {
   const canonicalRoot = await realpath(rootPath);
@@ -26828,21 +26867,12 @@ async function inventoryFiles(rootPath, manifestPath, signal, excludedDirectorie
         continue;
       }
       const entryStats = await lstat2(entryPath);
-      totalSize += entryStats.size;
-      if (files.length >= MAX_FILE_COUNT || totalSize > MAX_TOTAL_SIZE) {
+      if (files.length >= MAX_FILE_COUNT) {
         throw new SkillGuardError(`Skill at ${rootPath} exceeds scan limits (${MAX_FILE_COUNT.toLocaleString()} files or ${MAX_TOTAL_SIZE.toLocaleString()} bytes).`);
       }
       const canonicalEntry = await realpath(entryPath);
       if (!isPathInside(canonicalRoot, canonicalEntry)) {
         continue;
-      }
-      if (budget !== void 0 && !budget.canonicalPaths.has(canonicalEntry)) {
-        if (budget.fileCount >= MAX_FILE_COUNT || budget.totalSize + entryStats.size > MAX_TOTAL_SIZE) {
-          throw new SkillGuardError(`Scan target exceeds global limits (${MAX_FILE_COUNT.toLocaleString()} files or ${MAX_TOTAL_SIZE.toLocaleString()} bytes).`);
-        }
-        budget.canonicalPaths.add(canonicalEntry);
-        budget.fileCount += 1;
-        budget.totalSize += entryStats.size;
       }
       const extension = extname(entry.name).toLowerCase();
       const relativePath = toPosixPath2(relative(rootPath, entryPath));
@@ -26862,13 +26892,27 @@ async function inventoryFiles(rootPath, manifestPath, signal, excludedDirectorie
       ].includes(extension);
       const isReference = [".md", ".mdx", ".txt"].includes(extension);
       const mayRead = entryStats.size <= MAX_FILE_SIZE && (textualExtensions.has(extension) || isManifest);
+      const content = mayRead ? await readTextFileBounded(entryPath) : void 0;
+      const inventoriedSize = content === void 0 ? entryStats.size : Buffer.byteLength(content, "utf8");
+      totalSize += inventoriedSize;
+      if (totalSize > MAX_TOTAL_SIZE) {
+        throw new SkillGuardError(`Skill at ${rootPath} exceeds scan limits (${MAX_FILE_COUNT.toLocaleString()} files or ${MAX_TOTAL_SIZE.toLocaleString()} bytes).`);
+      }
+      if (budget !== void 0 && !budget.canonicalPaths.has(canonicalEntry)) {
+        if (budget.fileCount >= MAX_FILE_COUNT || budget.totalSize + inventoriedSize > MAX_TOTAL_SIZE) {
+          throw new SkillGuardError(`Scan target exceeds global limits (${MAX_FILE_COUNT.toLocaleString()} files or ${MAX_TOTAL_SIZE.toLocaleString()} bytes).`);
+        }
+        budget.canonicalPaths.add(canonicalEntry);
+        budget.fileCount += 1;
+        budget.totalSize += inventoriedSize;
+      }
       files.push({
         path: entryPath,
         relativePath,
         extension,
-        size: entryStats.size,
+        size: inventoriedSize,
         kind: isManifest ? "manifest" : isScript ? "script" : isReference ? "reference" : "other",
-        ...mayRead ? { content: await readFile(entryPath, "utf8") } : {}
+        ...content === void 0 ? {} : { content }
       });
     }
   }
@@ -26947,7 +26991,7 @@ async function loadBaseline(path) {
       cause: error2
     });
   }
-  if (typeof value !== "object" || value === null || Array.isArray(value) || value.version !== 1 || !Array.isArray(value.fingerprints) || !value.fingerprints.every((entry) => typeof entry === "string")) {
+  if (typeof value !== "object" || value === null || Array.isArray(value) || value.version !== 1 || !Array.isArray(value.fingerprints) || !value.fingerprints.every((entry) => typeof entry === "string" && /^[a-f0-9]{64}$/u.test(entry))) {
     throw new SkillGuardError("Baseline must use schema version 1 and contain a fingerprints array.");
   }
   return new Set(value.fingerprints);
@@ -27025,16 +27069,21 @@ var allowedTopLevelKeys = /* @__PURE__ */ new Set([
   "ignore"
 ]);
 function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
 }
 function severityFromConfig(value, location) {
-  if (typeof value === "string" && severities.includes(value.toLocaleLowerCase())) {
-    return value.toLocaleLowerCase();
+  const normalized = typeof value === "string" ? value.toLocaleLowerCase() : void 0;
+  if (normalized !== void 0 && severities.includes(normalized)) {
+    return normalized;
   }
-  if (value === "warning") {
+  if (normalized === "warning") {
     return "medium";
   }
-  if (value === "error") {
+  if (normalized === "error") {
     return "high";
   }
   throw new SkillGuardError(`${location} must be one of critical, high, medium, low, info, warning, or error.`);
@@ -27053,6 +27102,9 @@ function parseRuleOverride(value, ruleId) {
     const unknown = Object.keys(value).filter((key) => key !== "severity" && key !== "enabled");
     if (unknown.length > 0) {
       throw new SkillGuardError(`Unknown key in rules.${ruleId}: ${unknown.join(", ")}`);
+    }
+    if (value.enabled !== void 0 && typeof value.enabled !== "boolean") {
+      throw new SkillGuardError(`rules.${ruleId}.enabled must be a boolean.`);
     }
     return {
       disabled: value.enabled === false,
@@ -27096,7 +27148,7 @@ function parseConfig(value) {
     throw new SkillGuardError("Configuration version must be 1.");
   }
   const extended = value.extends === void 0 ? ["recommended"] : typeof value.extends === "string" ? [value.extends] : Array.isArray(value.extends) && value.extends.every((entry) => typeof entry === "string") ? value.extends : void 0;
-  if (extended === void 0 || extended.some((entry) => entry !== "recommended")) {
+  if (extended === void 0 || extended.length !== 1 || extended[0] !== "recommended") {
     throw new SkillGuardError("extends currently supports only the built-in recommended ruleset.");
   }
   if (value.rules !== void 0 && !isRecord(value.rules)) {
@@ -27150,7 +27202,10 @@ async function findConfiguration(explicitPath, startPath) {
     }
   }
 }
-async function loadConfiguration(explicitPath, startPath) {
+async function loadConfiguration(explicitPath, startPath, discover = true) {
+  if (explicitPath === void 0 && !discover) {
+    return { config: structuredClone(defaultConfig) };
+  }
   const configurationPath = await findConfiguration(explicitPath, startPath);
   if (configurationPath === void 0) {
     return { config: structuredClone(defaultConfig) };
@@ -27168,6 +27223,10 @@ async function loadConfiguration(explicitPath, startPath) {
     path: configurationPath
   };
 }
+
+// ../core/dist/sarif.js
+import { resolve as resolve3, sep as sep2 } from "node:path";
+import { pathToFileURL } from "node:url";
 
 // ../core/dist/rules.js
 import { basename, dirname as dirname3, relative as relative2 } from "node:path";
@@ -27917,6 +27976,20 @@ var securityRules = [
       /(?:\.aws[\\/]credentials|\.azure[\\/]|\.config[\\/]gcloud[\\/])/iu,
       /169\.254\.169\.254\/(?:latest\/meta-data|metadata\/instance)/u
     ]
+  }),
+  patternRule({
+    id: "SG-SEC-018",
+    title: "Unsafe active-content link",
+    description: "A Markdown link uses a URI scheme capable of executing script or active content.",
+    category: "security",
+    defaultSeverity: "high",
+    tags: ["markdown", "active-content", "injection"],
+    confidence: "high",
+    remediation: "Remove javascript, VBScript, HTML data, and SVG data links; use a reviewed local resource or HTTPS destination.",
+    sourceKinds: ["manifest", "reference"],
+    patterns: [
+      /(?:\]\(\s*<?|<)(?:javascript|vbscript|data:(?:text\/html|image\/svg\+xml)):/iu
+    ]
   })
 ];
 function allSourceText(context) {
@@ -28171,6 +28244,9 @@ function sarifLevel(severity) {
 function clean(value) {
   return escapeTerminal(value);
 }
+function artifactUri(value) {
+  return clean(value).split("/").map((segment) => encodeURIComponent(segment)).join("/");
+}
 function sarifResult(finding) {
   return {
     ruleId: finding.ruleId,
@@ -28183,7 +28259,7 @@ function sarifResult(finding) {
         {
           physicalLocation: {
             artifactLocation: {
-              uri: clean(finding.file),
+              uri: artifactUri(finding.file),
               uriBaseId: "%SRCROOT%"
             },
             ...finding.startLine === void 0 ? {} : {
@@ -28209,7 +28285,11 @@ function sarifResult(finding) {
     }
   };
 }
-function toSarif(result) {
+function toSarif(result, options = {}) {
+  const sourceRootUri = options.sourceRoot === void 0 ? "file:///" : (() => {
+    const sourceRoot = resolve3(options.sourceRoot);
+    return pathToFileURL(sourceRoot.endsWith(sep2) ? sourceRoot : `${sourceRoot}${sep2}`).href;
+  })();
   return {
     $schema: "https://json.schemastore.org/sarif-2.1.0-rtm.5.json",
     version: "2.1.0",
@@ -28250,7 +28330,7 @@ function toSarif(result) {
         ],
         originalUriBaseIds: {
           "%SRCROOT%": {
-            uri: "file:///",
+            uri: sourceRootUri,
             description: {
               text: "Repository root"
             }
@@ -28366,7 +28446,7 @@ function formatReport(result, format, options) {
 `;
   }
   if (format === "sarif") {
-    return `${JSON.stringify(toSarif(result), null, 2)}
+    return `${JSON.stringify(toSarif(result, options?.sarifSourceRoot === void 0 ? {} : { sourceRoot: options.sarifSourceRoot }), null, 2)}
 `;
   }
   return `${formatPretty(result, options)}
@@ -28381,8 +28461,9 @@ import { dirname as dirname6, relative as relative5 } from "node:path";
 import { spawn } from "node:child_process";
 import { lstat as lstat3, mkdtemp, readdir as readdir3, realpath as realpath2, rm as rm2, stat as stat2 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename as basename2, dirname as dirname4, join, relative as relative3, resolve as resolve3 } from "node:path";
+import { basename as basename2, dirname as dirname4, join, relative as relative3, resolve as resolve4 } from "node:path";
 var MAX_CHANGED_PATH_BYTES = 5 * 1024 * 1024;
+var REMOTE_CLONE_TIMEOUT_MS = 6e4;
 var skippedDirectories2 = /* @__PURE__ */ new Set([
   ".git",
   ".hg",
@@ -28397,9 +28478,15 @@ var skippedDirectories2 = /* @__PURE__ */ new Set([
   ".turbo",
   "__pycache__"
 ]);
+function validGitHubSegment(value) {
+  return value.length > 0 && value.length <= 100 && value !== "." && value !== ".." && /^[A-Za-z0-9_.-]+$/u.test(value);
+}
 function githubUrl(target) {
   const shorthand = /^github:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/u.exec(target);
   if (shorthand !== null) {
+    if (!validGitHubSegment(shorthand[1] ?? "") || !validGitHubSegment(shorthand[2] ?? "")) {
+      return void 0;
+    }
     return `https://github.com/${shorthand[1]}/${shorthand[2]}.git`;
   }
   try {
@@ -28408,7 +28495,7 @@ function githubUrl(target) {
       return void 0;
     }
     const segments = url.pathname.replace(/\.git$/u, "").split("/").filter(Boolean);
-    if (segments.length !== 2 || segments.some((segment) => !/^[A-Za-z0-9_.-]+$/u.test(segment))) {
+    if (segments.length !== 2 || segments.some((segment) => !validGitHubSegment(segment))) {
       return void 0;
     }
     return `https://github.com/${segments[0]}/${segments[1]}.git`;
@@ -28417,6 +28504,7 @@ function githubUrl(target) {
   }
 }
 async function runGitClone(url, destination, signal) {
+  const cloneSignal = signal === void 0 ? AbortSignal.timeout(REMOTE_CLONE_TIMEOUT_MS) : AbortSignal.any([signal, AbortSignal.timeout(REMOTE_CLONE_TIMEOUT_MS)]);
   await new Promise((resolvePromise, rejectPromise) => {
     const child = spawn("git", [
       "-c",
@@ -28447,16 +28535,18 @@ async function runGitClone(url, destination, signal) {
       },
       shell: false,
       stdio: ["ignore", "ignore", "pipe"],
-      signal
+      signal: cloneSignal
     });
     let errorOutput = "";
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", (chunk) => {
       if (errorOutput.length < 2e3) {
-        errorOutput += chunk;
+        errorOutput += chunk.slice(0, 2e3 - errorOutput.length);
       }
     });
-    child.once("error", rejectPromise);
+    child.once("error", (error2) => {
+      rejectPromise(new SkillGuardError(cloneSignal.aborted ? "Remote clone was cancelled or exceeded the 60 second timeout." : "Unable to start git clone.", { cause: error2 }));
+    });
     child.once("exit", (code) => {
       if (code === 0) {
         resolvePromise();
@@ -28487,16 +28577,17 @@ async function resolveTarget(target, offline = false, signal) {
     return {
       displayTarget: target,
       localPath: checkoutPath,
+      remote: true,
       cleanup: async () => {
         const canonicalTemporaryRoot = await realpath2(temporaryRoot).catch(() => temporaryRoot);
-        if (!canonicalTemporaryRoot.startsWith(`${resolve3(tmpdir())}${process.platform === "win32" ? "\\" : "/"}`) || !basename2(canonicalTemporaryRoot).startsWith("skillguard-")) {
+        if (!canonicalTemporaryRoot.startsWith(`${resolve4(tmpdir())}${process.platform === "win32" ? "\\" : "/"}`) || !basename2(canonicalTemporaryRoot).startsWith("skillguard-")) {
           throw new SkillGuardError("Refusing to clean an unexpected temporary path.");
         }
         await rm2(canonicalTemporaryRoot, { recursive: true, force: true });
       }
     };
   }
-  const localPath = resolve3(target);
+  const localPath = resolve4(target);
   try {
     const localStats = await lstat3(localPath);
     if (localStats.isSymbolicLink()) {
@@ -28513,6 +28604,7 @@ async function resolveTarget(target, offline = false, signal) {
   return {
     displayTarget: target,
     localPath,
+    remote: false,
     cleanup: async () => void 0
   };
 }
@@ -28540,7 +28632,7 @@ async function discoverSkillManifests(localTarget, signal) {
     entries.sort((left, right) => left.name.localeCompare(right.name));
     for (const entry of entries) {
       signal?.throwIfAborted();
-      const entryPath = resolve3(directoryPath, entry.name);
+      const entryPath = resolve4(directoryPath, entry.name);
       if (entry.isSymbolicLink()) {
         continue;
       }
@@ -28568,17 +28660,34 @@ async function discoverSkillManifests(localTarget, signal) {
     }
   }
   await visit(localTarget);
-  return manifests.sort((left, right) => left.localeCompare(right));
+  const sortedManifests = manifests.sort((left, right) => left.localeCompare(right));
+  const manifestDirectories = /* @__PURE__ */ new Set();
+  for (const manifestPath of sortedManifests) {
+    const manifestDirectory = dirname4(manifestPath);
+    if (manifestDirectories.has(manifestDirectory)) {
+      throw new SkillGuardError(`Multiple case-insensitive SKILL.md manifests found in ${manifestDirectory}. Keep only the canonical SKILL.md file.`);
+    }
+    manifestDirectories.add(manifestDirectory);
+  }
+  return sortedManifests;
 }
 async function changedFiles(repositoryPath, base, signal) {
+  if (base.length === 0 || base.length > 256 || base.startsWith("-") || base.includes("..") || !/^[A-Za-z0-9][A-Za-z0-9._/~^@{}-]*$/u.test(base)) {
+    throw new SkillGuardError("Changed-scan base must be a safe Git revision name or commit hash.");
+  }
   const workingDirectory = (await stat2(repositoryPath)).isDirectory() ? repositoryPath : dirname4(repositoryPath);
   return new Promise((resolvePromise) => {
     let exceededOutputLimit = false;
     const child = spawn("git", [
+      "-c",
+      "core.fsmonitor=false",
       "diff",
+      "--no-ext-diff",
+      "--no-textconv",
       "--relative",
       "--name-only",
-      "--diff-filter=ACMR",
+      "-z",
+      "--diff-filter=ACMRD",
       `${base}...HEAD`,
       "--"
     ], {
@@ -28586,7 +28695,10 @@ async function changedFiles(repositoryPath, base, signal) {
       env: {
         PATH: process.env.PATH,
         SystemRoot: process.env.SystemRoot,
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: process.platform === "win32" ? "NUL" : "/dev/null",
         GIT_OPTIONAL_LOCKS: "0",
+        GIT_PAGER: "cat",
         GIT_TERMINAL_PROMPT: "0"
       },
       shell: false,
@@ -28605,7 +28717,7 @@ async function changedFiles(repositoryPath, base, signal) {
     });
     child.once("error", () => resolvePromise(void 0));
     child.once("exit", (code) => {
-      resolvePromise(code === 0 && !exceededOutputLimit ? output.split(/\r?\n/u).map((entry) => entry.trim()).filter(Boolean).map(toPosixPath2) : void 0);
+      resolvePromise(code === 0 && !exceededOutputLimit ? output.split("\0").filter(Boolean).map(toPosixPath2) : void 0);
     });
   });
 }
@@ -28636,7 +28748,7 @@ function filterChangedManifests(manifests, targetRoot, changed) {
 
 // ../core/dist/parser.js
 var import_yaml2 = __toESM(require_dist(), 1);
-import { basename as basename3, dirname as dirname5, relative as relative4, resolve as resolve4 } from "node:path";
+import { basename as basename3, dirname as dirname5, relative as relative4, resolve as resolve5 } from "node:path";
 var supportedMetadata = /* @__PURE__ */ new Set([
   "name",
   "description",
@@ -28661,6 +28773,37 @@ var languageByExtension = {
 };
 function yamlIssueLine(issue2, fallback = 1) {
   return issue2.linePos?.[0]?.line ?? fallback;
+}
+function isPlainMapping(value) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+function isSafeDataValue(value, ancestors = /* @__PURE__ */ new Set()) {
+  if (typeof value !== "object" || value === null) {
+    return typeof value === "string" || typeof value === "number" && Number.isFinite(value) || typeof value === "boolean" || value === null;
+  }
+  if (!Array.isArray(value) && !isPlainMapping(value)) {
+    return false;
+  }
+  if (ancestors.has(value)) {
+    return false;
+  }
+  ancestors.add(value);
+  const safe = (Array.isArray(value) ? value : Object.values(value)).every((entry) => isSafeDataValue(entry, ancestors));
+  ancestors.delete(value);
+  return safe;
+}
+function metadataKeyLine(yamlText, key) {
+  const lines = yamlText.split(/\r?\n/u);
+  const index = lines.findIndex((line) => {
+    const trimmed = line.trimStart();
+    const separator = trimmed.indexOf(":");
+    return separator !== -1 && trimmed.slice(0, separator).trimEnd() === key;
+  });
+  return index === -1 ? 2 : index + 2;
 }
 function parseFrontmatter(content) {
   const normalizedContent = content.replace(/^\uFEFF/u, "");
@@ -28693,13 +28836,21 @@ function parseFrontmatter(content) {
     });
   }
   if (document.errors.length === 0 && (0, import_yaml2.isMap)(document.contents)) {
-    const value = document.toJS({ maxAliasCount: 20 });
-    if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-      raw = value;
-    } else {
+    try {
+      const value = document.toJS({ maxAliasCount: 20 });
+      if (isPlainMapping(value) && isSafeDataValue(value)) {
+        raw = value;
+      } else {
+        issues.push({
+          kind: "frontmatter",
+          message: "YAML frontmatter must be an acyclic mapping of data values.",
+          line: 2
+        });
+      }
+    } catch (error2) {
       issues.push({
         kind: "frontmatter",
-        message: "YAML frontmatter must be a mapping.",
+        message: `YAML frontmatter could not be materialized safely: ${error2 instanceof Error ? error2.message : "invalid aliases"}`,
         line: 2
       });
     }
@@ -28712,12 +28863,56 @@ function parseFrontmatter(content) {
   }
   for (const key of Object.keys(raw)) {
     if (!supportedMetadata.has(key)) {
-      const keyPattern = new RegExp(`^\\s*${key.replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&")}\\s*:`, "mu");
-      const keyMatch = keyPattern.exec(yamlText);
       issues.push({
         kind: "unsupported-key",
         message: `Unsupported metadata key: ${key}`,
-        line: keyMatch === null ? 2 : lineNumberAt(yamlText, keyMatch.index) + 1
+        line: metadataKeyLine(yamlText, key)
+      });
+    }
+  }
+  const typeRequirements = [
+    {
+      key: "name",
+      valid: (value) => typeof value === "string",
+      expected: "a string"
+    },
+    {
+      key: "description",
+      valid: (value) => typeof value === "string",
+      expected: "a string"
+    },
+    {
+      key: "license",
+      valid: (value) => typeof value === "string",
+      expected: "a string"
+    },
+    {
+      key: "compatibility",
+      valid: (value) => typeof value === "string",
+      expected: "a string"
+    },
+    {
+      key: "allowed-tools",
+      valid: (value) => typeof value === "string" || Array.isArray(value) && value.every((entry) => typeof entry === "string"),
+      expected: "a string or an array of strings"
+    },
+    {
+      key: "permissions",
+      valid: (value) => isPlainMapping(value),
+      expected: "a mapping"
+    },
+    {
+      key: "metadata",
+      valid: (value) => isPlainMapping(value),
+      expected: "a mapping"
+    }
+  ];
+  for (const requirement of typeRequirements) {
+    if (Object.hasOwn(raw, requirement.key) && !requirement.valid(raw[requirement.key])) {
+      issues.push({
+        kind: "frontmatter",
+        message: `${requirement.key} must be ${requirement.expected}.`,
+        line: metadataKeyLine(yamlText, requirement.key)
       });
     }
   }
@@ -28732,7 +28927,7 @@ function parseFrontmatter(content) {
       ...Array.isArray(allowedTools) ? {
         allowedTools: allowedTools.filter((entry) => typeof entry === "string")
       } : typeof allowedTools === "string" ? { allowedTools: allowedTools.split(/\s+/u).filter(Boolean) } : {},
-      ...typeof raw.permissions === "object" && raw.permissions !== null && !Array.isArray(raw.permissions) ? { permissions: raw.permissions } : {},
+      ...isPlainMapping(raw.permissions) ? { permissions: raw.permissions } : {},
       raw
     },
     body: normalizedContent.slice(match.index + match[0].length),
@@ -28741,14 +28936,16 @@ function parseFrontmatter(content) {
   };
 }
 function isExternalReference(reference) {
-  return reference.startsWith("#") || /^(?:https?:|mailto:|data:|javascript:)/iu.test(reference);
+  return reference.startsWith("#") || reference.startsWith("//") || /^[A-Za-z][A-Za-z0-9+.-]*:/u.test(reference);
 }
 function cleanReference(rawReference) {
-  const withoutTitle = rawReference.trim().replace(/^<|>$/gu, "");
+  return rawReference.trim().replace(/^<|>$/gu, "");
+}
+function decodeReferencePath(rawReference) {
   try {
-    return decodeURIComponent(withoutTitle);
+    return decodeURIComponent(rawReference);
   } catch {
-    return withoutTitle;
+    return rawReference;
   }
 }
 async function extractReferences(rootPath, sourceFile, sourceContent, lineOffset) {
@@ -28772,8 +28969,8 @@ async function extractReferences(rootPath, sourceFile, sourceContent, lineOffset
       });
       continue;
     }
-    const withoutFragment = raw.split("#", 1)[0] ?? "";
-    const resolvedPath = resolve4(dirname5(sourceFile), withoutFragment);
+    const withoutFragment = decodeReferencePath(raw.split("#", 1)[0] ?? "");
+    const resolvedPath = resolve5(dirname5(sourceFile), withoutFragment);
     const escapesRoot = !isPathInside(rootPath, resolvedPath);
     let exists2 = false;
     let caseMismatch;
@@ -28892,6 +29089,7 @@ function calculateScore(findings) {
 }
 
 // ../core/dist/scanner.js
+var MAX_FINDING_COUNT = 1e4;
 function createSources(skill) {
   const manifestDirectory = toPosixPath2(dirname6(skill.relativeManifestPath));
   return skill.files.flatMap((file) => {
@@ -28919,7 +29117,7 @@ function shouldIgnoreFinding(finding, manifestPath, cliIgnores, configIgnores) {
   if (cliIgnores.some((pattern) => ruleIdMatches(pattern, finding.ruleId))) {
     return true;
   }
-  return configIgnores.some((entry) => wildcardMatches(entry.path, manifestPath) && entry.rules.some((pattern) => ruleIdMatches(pattern, finding.ruleId)));
+  return configIgnores.some((entry) => (wildcardMatches(entry.path, manifestPath) || finding.file !== void 0 && wildcardMatches(entry.path, finding.file)) && entry.rules.some((pattern) => ruleIdMatches(pattern, finding.ruleId)));
 }
 function sortFindings(findings) {
   return findings.sort((left, right) => severityRank[left.severity] - severityRank[right.severity] || left.ruleId.localeCompare(right.ruleId) || (left.file ?? "").localeCompare(right.file ?? "") || (left.startLine ?? 0) - (right.startLine ?? 0));
@@ -28954,7 +29152,7 @@ async function scan(target = ".", options = {}) {
     const targetStatsPath = resolvedTarget.localPath;
     const localStats = await stat3(targetStatsPath);
     const rootPath = localStats.isDirectory() ? targetStatsPath : dirname6(targetStatsPath);
-    const { config, path: configurationPath } = await loadConfiguration(options.configPath, rootPath);
+    const { config, path: configurationPath } = await loadConfiguration(options.configPath, rootPath, !resolvedTarget.remote && (options.discoverConfig ?? true));
     for (const configuredRuleId of Object.keys(config.rules)) {
       if (!builtInRules.some((rule) => rule.id === configuredRuleId)) {
         throw new SkillGuardError(`Configuration references unknown rule: ${configuredRuleId}`);
@@ -28968,14 +29166,15 @@ async function scan(target = ".", options = {}) {
     if (options.changed) {
       const base = options.changedBase ?? process.env.SKILLGUARD_BASE_SHA ?? process.env.GITHUB_BASE_SHA ?? "HEAD~1";
       const changed = await changedFiles(rootPath, base, options.signal);
-      const autoConfigurationIsAboveTarget = options.configPath === void 0 && configurationPath !== void 0 && !isPathInside(rootPath, configurationPath);
-      if (changed !== void 0 && !autoConfigurationIsAboveTarget) {
+      const configurationIsAboveTarget = configurationPath !== void 0 && !isPathInside(rootPath, configurationPath);
+      if (changed !== void 0 && !configurationIsAboveTarget) {
         manifests = filterChangedManifests(manifests, rootPath, changed);
       }
     }
     const baseline = options.baselinePath === void 0 ? /* @__PURE__ */ new Set() : await loadBaseline(options.baselinePath);
     const skills = [];
     const inventoryBudget = createInventoryBudget();
+    let detectedFindingCount = 0;
     const discoveredSkillRoots = discoveredManifests.map((manifestPath) => dirname6(manifestPath));
     for (const manifestPath of manifests) {
       options.signal?.throwIfAborted();
@@ -28996,6 +29195,10 @@ async function scan(target = ".", options = {}) {
         }
         const detected = await rule.detect(context);
         for (const rawFinding of detected) {
+          detectedFindingCount += 1;
+          if (detectedFindingCount > MAX_FINDING_COUNT) {
+            throw new SkillGuardError(`Scan produced more than ${MAX_FINDING_COUNT.toLocaleString()} findings and was stopped to protect report consumers.`);
+          }
           const finding = {
             ...rawFinding,
             severity: override?.severity ?? rawFinding.severity,
@@ -29053,6 +29256,56 @@ function escapeHtml(value) {
     })[character] ?? character
   );
 }
+async function writeOutputFile(path, content) {
+  const outputDirectory = dirname7(path);
+  const workspace = process.env.GITHUB_WORKSPACE;
+  const relativeDirectory = workspace === void 0 ? void 0 : relative6(resolve6(workspace), outputDirectory);
+  if (workspace === void 0 || relativeDirectory === void 0 || relativeDirectory === ".." || relativeDirectory.startsWith(`..${sep3}`) || isAbsolute2(relativeDirectory)) {
+    await mkdir2(outputDirectory, { recursive: true });
+  } else {
+    let currentDirectory = resolve6(workspace);
+    for (const segment of relativeDirectory.split(sep3).filter(Boolean)) {
+      currentDirectory = join2(currentDirectory, segment);
+      const currentStats = await lstat4(currentDirectory).catch(
+        (error2) => {
+          if (error2.code === "ENOENT") {
+            return void 0;
+          }
+          throw error2;
+        }
+      );
+      if (currentStats === void 0) {
+        await mkdir2(currentDirectory);
+      } else if (currentStats.isSymbolicLink() || !currentStats.isDirectory()) {
+        throw new Error(
+          `Refusing SARIF output through a non-directory path: ${currentDirectory}`
+        );
+      }
+    }
+  }
+  const existing = await lstat4(path).catch((error2) => {
+    if (error2.code === "ENOENT") {
+      return void 0;
+    }
+    throw error2;
+  });
+  if (existing !== void 0 && (existing.isSymbolicLink() || !existing.isFile())) {
+    throw new Error(
+      `Refusing to replace non-regular SARIF output path: ${path}`
+    );
+  }
+  const temporaryPath = `${path}.skillguard-${randomUUID2()}.tmp`;
+  try {
+    await writeFile2(temporaryPath, content, {
+      encoding: "utf8",
+      flag: "wx",
+      mode: 384
+    });
+    await rename2(temporaryPath, path);
+  } finally {
+    await rm3(temporaryPath, { force: true }).catch(() => void 0);
+  }
+}
 function withPathPrefix(prefix, value) {
   if (prefix === "") {
     return value;
@@ -29065,14 +29318,14 @@ async function repositoryRelativeResult(result, target) {
     return result;
   }
   try {
-    const targetPath = resolve5(target);
+    const targetPath = resolve6(target);
     const targetStats = await stat4(targetPath);
     const targetRoot = targetStats.isDirectory() ? targetPath : dirname7(targetPath);
-    const relativeRoot = relative6(resolve5(workspace), targetRoot);
-    if (relativeRoot === ".." || relativeRoot.startsWith(`..${sep2}`) || isAbsolute2(relativeRoot)) {
+    const relativeRoot = relative6(resolve6(workspace), targetRoot);
+    if (relativeRoot === ".." || relativeRoot.startsWith(`..${sep3}`) || isAbsolute2(relativeRoot)) {
       return result;
     }
-    const prefix = relativeRoot.split(sep2).join("/");
+    const prefix = relativeRoot.split(sep3).join("/");
     if (prefix === "") {
       return result;
     }
@@ -29111,7 +29364,7 @@ async function eventBaseSha() {
     if (eventStats.isSymbolicLink() || !eventStats.isFile() || eventStats.size > 10 * 1024 * 1024) {
       return void 0;
     }
-    const raw = await readFile2(eventPath, "utf8");
+    const raw = await readFile(eventPath, "utf8");
     const event = JSON.parse(raw);
     const pullRequestBase = event.pull_request?.base?.sha;
     if (typeof pullRequestBase === "string") {
@@ -29122,7 +29375,7 @@ async function eventBaseSha() {
     return void 0;
   }
 }
-async function uploadSarif(sarif, token) {
+async function uploadSarif(sarif, token, checkoutUri) {
   const repository = process.env.GITHUB_REPOSITORY;
   const commitSha = process.env.GITHUB_SHA;
   const gitRef = process.env.GITHUB_REF;
@@ -29148,7 +29401,8 @@ async function uploadSarif(sarif, token) {
         commit_sha: commitSha,
         ref: gitRef,
         sarif: compressed,
-        tool_name: "SkillGuard"
+        tool_name: "SkillGuard",
+        ...checkoutUri === void 0 ? {} : { checkout_uri: checkoutUri }
       })
     }
   );
@@ -29163,7 +29417,7 @@ async function run() {
   const target = getInput("path").trim() || ".";
   const failOn = severityInput("fail-on", "high");
   const config = getInput("config").trim();
-  const sarifPath = resolve5(
+  const sarifPath = resolve6(
     getInput("sarif-output").trim() || "skillguard.sarif"
   );
   const changedOnly = getBooleanInput("changed-only");
@@ -29178,14 +29432,22 @@ async function run() {
     await scan(target, {
       failOn,
       ...config === "" ? {} : { configPath: config },
+      discoverConfig: false,
       changed: changedOnly && base !== void 0,
       ...base === void 0 ? {} : { changedBase: base }
     }),
     target
   );
-  const sarif = toSarif(result);
-  await writeFile2(sarifPath, `${JSON.stringify(sarif, null, 2)}
-`, "utf8");
+  const workspace = process.env.GITHUB_WORKSPACE;
+  const resolvedWorkspace = workspace === void 0 ? void 0 : resolve6(workspace);
+  const checkoutUri = resolvedWorkspace === void 0 ? void 0 : pathToFileURL2(
+    resolvedWorkspace.endsWith(sep3) ? resolvedWorkspace : `${resolvedWorkspace}${sep3}`
+  ).href;
+  const sarif = toSarif(result, {
+    ...workspace === void 0 ? {} : { sourceRoot: workspace }
+  });
+  await writeOutputFile(sarifPath, `${JSON.stringify(sarif, null, 2)}
+`);
   let annotationCount = 0;
   for (const skill of result.skills) {
     for (const finding of skill.findings) {
@@ -29252,7 +29514,7 @@ async function run() {
       );
     } else {
       try {
-        await uploadSarif(sarif, token);
+        await uploadSarif(sarif, token, checkoutUri);
         info("Uploaded SkillGuard SARIF to GitHub code scanning.");
       } catch (error2) {
         warning(

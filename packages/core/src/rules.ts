@@ -1069,6 +1069,22 @@ const securityRules: RuleDefinition[] = [
       /169\.254\.169\.254\/(?:latest\/meta-data|metadata\/instance)/u,
     ],
   }),
+  patternRule({
+    id: "SG-SEC-018",
+    title: "Unsafe active-content link",
+    description:
+      "A Markdown link uses a URI scheme capable of executing script or active content.",
+    category: "security",
+    defaultSeverity: "high",
+    tags: ["markdown", "active-content", "injection"],
+    confidence: "high",
+    remediation:
+      "Remove javascript, VBScript, HTML data, and SVG data links; use a reviewed local resource or HTTPS destination.",
+    sourceKinds: ["manifest", "reference"],
+    patterns: [
+      /(?:\]\(\s*<?|<)(?:javascript|vbscript|data:(?:text\/html|image\/svg\+xml)):/iu,
+    ],
+  }),
 ];
 
 function allSourceText(context: RuleContext): string {

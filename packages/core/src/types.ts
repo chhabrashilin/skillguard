@@ -198,6 +198,7 @@ export interface SkillGuardConfig {
 
 export interface ScanOptions {
   configPath?: string;
+  discoverConfig?: boolean;
   severity?: Severity;
   failOn?: Severity;
   ignoreRuleIds?: string[];

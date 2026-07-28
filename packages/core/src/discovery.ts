@@ -7,6 +7,7 @@ import { SkillGuardError } from "./errors.js";
 import { isPathInside, MAX_FILE_COUNT, toPosixPath } from "./utils.js";
 
 const MAX_CHANGED_PATH_BYTES = 5 * 1024 * 1024;
+const REMOTE_CLONE_TIMEOUT_MS = 60_000;
 
 const skippedDirectories = new Set([
   ".git",
@@ -26,7 +27,18 @@ const skippedDirectories = new Set([
 export interface ResolvedTarget {
   displayTarget: string;
   localPath: string;
+  remote: boolean;
   cleanup(): Promise<void>;
+}
+
+function validGitHubSegment(value: string): boolean {
+  return (
+    value.length > 0 &&
+    value.length <= 100 &&
+    value !== "." &&
+    value !== ".." &&
+    /^[A-Za-z0-9_.-]+$/u.test(value)
+  );
 }
 
 function githubUrl(target: string): string | undefined {
@@ -34,6 +46,12 @@ function githubUrl(target: string): string | undefined {
     target,
   );
   if (shorthand !== null) {
+    if (
+      !validGitHubSegment(shorthand[1] ?? "") ||
+      !validGitHubSegment(shorthand[2] ?? "")
+    ) {
+      return undefined;
+    }
     return `https://github.com/${shorthand[1]}/${shorthand[2]}.git`;
   }
 
@@ -53,7 +71,7 @@ function githubUrl(target: string): string | undefined {
       .filter(Boolean);
     if (
       segments.length !== 2 ||
-      segments.some((segment) => !/^[A-Za-z0-9_.-]+$/u.test(segment))
+      segments.some((segment) => !validGitHubSegment(segment))
     ) {
       return undefined;
     }
@@ -68,6 +86,10 @@ async function runGitClone(
   destination: string,
   signal?: AbortSignal,
 ): Promise<void> {
+  const cloneSignal =
+    signal === undefined
+      ? AbortSignal.timeout(REMOTE_CLONE_TIMEOUT_MS)
+      : AbortSignal.any([signal, AbortSignal.timeout(REMOTE_CLONE_TIMEOUT_MS)]);
   await new Promise<void>((resolvePromise, rejectPromise) => {
     const child = spawn(
       "git",
@@ -101,7 +123,7 @@ async function runGitClone(
         },
         shell: false,
         stdio: ["ignore", "ignore", "pipe"],
-        signal,
+        signal: cloneSignal,
       },
     );
 
@@ -109,10 +131,19 @@ async function runGitClone(
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", (chunk: string) => {
       if (errorOutput.length < 2_000) {
-        errorOutput += chunk;
+        errorOutput += chunk.slice(0, 2_000 - errorOutput.length);
       }
     });
-    child.once("error", rejectPromise);
+    child.once("error", (error) => {
+      rejectPromise(
+        new SkillGuardError(
+          cloneSignal.aborted
+            ? "Remote clone was cancelled or exceeded the 60 second timeout."
+            : "Unable to start git clone.",
+          { cause: error },
+        ),
+      );
+    });
     child.once("exit", (code) => {
       if (code === 0) {
         resolvePromise();
@@ -159,6 +190,7 @@ export async function resolveTarget(
     return {
       displayTarget: target,
       localPath: checkoutPath,
+      remote: true,
       cleanup: async () => {
         const canonicalTemporaryRoot = await realpath(temporaryRoot).catch(
           () => temporaryRoot,
@@ -198,6 +230,7 @@ export async function resolveTarget(
   return {
     displayTarget: target,
     localPath,
+    remote: false,
     cleanup: async () => undefined,
   };
 }
@@ -269,7 +302,20 @@ export async function discoverSkillManifests(
   }
 
   await visit(localTarget);
-  return manifests.sort((left, right) => left.localeCompare(right));
+  const sortedManifests = manifests.sort((left, right) =>
+    left.localeCompare(right),
+  );
+  const manifestDirectories = new Set<string>();
+  for (const manifestPath of sortedManifests) {
+    const manifestDirectory = dirname(manifestPath);
+    if (manifestDirectories.has(manifestDirectory)) {
+      throw new SkillGuardError(
+        `Multiple case-insensitive SKILL.md manifests found in ${manifestDirectory}. Keep only the canonical SKILL.md file.`,
+      );
+    }
+    manifestDirectories.add(manifestDirectory);
+  }
+  return sortedManifests;
 }
 
 export async function changedFiles(
@@ -277,6 +323,17 @@ export async function changedFiles(
   base: string,
   signal?: AbortSignal,
 ): Promise<string[] | undefined> {
+  if (
+    base.length === 0 ||
+    base.length > 256 ||
+    base.startsWith("-") ||
+    base.includes("..") ||
+    !/^[A-Za-z0-9][A-Za-z0-9._/~^@{}-]*$/u.test(base)
+  ) {
+    throw new SkillGuardError(
+      "Changed-scan base must be a safe Git revision name or commit hash.",
+    );
+  }
   const workingDirectory = (await stat(repositoryPath)).isDirectory()
     ? repositoryPath
     : dirname(repositoryPath);
@@ -286,10 +343,15 @@ export async function changedFiles(
     const child = spawn(
       "git",
       [
+        "-c",
+        "core.fsmonitor=false",
         "diff",
+        "--no-ext-diff",
+        "--no-textconv",
         "--relative",
         "--name-only",
-        "--diff-filter=ACMR",
+        "-z",
+        "--diff-filter=ACMRD",
         `${base}...HEAD`,
         "--",
       ],
@@ -298,7 +360,10 @@ export async function changedFiles(
         env: {
           PATH: process.env.PATH,
           SystemRoot: process.env.SystemRoot,
+          GIT_CONFIG_NOSYSTEM: "1",
+          GIT_CONFIG_GLOBAL: process.platform === "win32" ? "NUL" : "/dev/null",
           GIT_OPTIONAL_LOCKS: "0",
+          GIT_PAGER: "cat",
           GIT_TERMINAL_PROMPT: "0",
         },
         shell: false,
@@ -320,11 +385,7 @@ export async function changedFiles(
     child.once("exit", (code) => {
       resolvePromise(
         code === 0 && !exceededOutputLimit
-          ? output
-              .split(/\r?\n/u)
-              .map((entry) => entry.trim())
-              .filter(Boolean)
-              .map(toPosixPath)
+          ? output.split("\0").filter(Boolean).map(toPosixPath)
           : undefined,
       );
     });

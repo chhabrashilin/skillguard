@@ -1,5 +1,15 @@
-import { lstat, readFile, stat, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { randomUUID } from "node:crypto";
+import {
+  lstat,
+  mkdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 import * as action from "@actions/core";
@@ -25,6 +35,70 @@ function escapeHtml(value: string): string {
         "'": "&#39;",
       })[character] ?? character,
   );
+}
+
+async function writeOutputFile(path: string, content: string): Promise<void> {
+  const outputDirectory = dirname(path);
+  const workspace = process.env.GITHUB_WORKSPACE;
+  const relativeDirectory =
+    workspace === undefined
+      ? undefined
+      : relative(resolve(workspace), outputDirectory);
+  if (
+    workspace === undefined ||
+    relativeDirectory === undefined ||
+    relativeDirectory === ".." ||
+    relativeDirectory.startsWith(`..${sep}`) ||
+    isAbsolute(relativeDirectory)
+  ) {
+    await mkdir(outputDirectory, { recursive: true });
+  } else {
+    let currentDirectory = resolve(workspace);
+    for (const segment of relativeDirectory.split(sep).filter(Boolean)) {
+      currentDirectory = join(currentDirectory, segment);
+      const currentStats = await lstat(currentDirectory).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code === "ENOENT") {
+            return undefined;
+          }
+          throw error;
+        },
+      );
+      if (currentStats === undefined) {
+        await mkdir(currentDirectory);
+      } else if (currentStats.isSymbolicLink() || !currentStats.isDirectory()) {
+        throw new Error(
+          `Refusing SARIF output through a non-directory path: ${currentDirectory}`,
+        );
+      }
+    }
+  }
+  const existing = await lstat(path).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") {
+      return undefined;
+    }
+    throw error;
+  });
+  if (
+    existing !== undefined &&
+    (existing.isSymbolicLink() || !existing.isFile())
+  ) {
+    throw new Error(
+      `Refusing to replace non-regular SARIF output path: ${path}`,
+    );
+  }
+
+  const temporaryPath = `${path}.skillguard-${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporaryPath, content, {
+      encoding: "utf8",
+      flag: "wx",
+      mode: 0o600,
+    });
+    await rename(temporaryPath, path);
+  } finally {
+    await rm(temporaryPath, { force: true }).catch(() => undefined);
+  }
 }
 
 function withPathPrefix(prefix: string, value: string): string {
@@ -120,7 +194,11 @@ async function eventBaseSha(): Promise<string | undefined> {
   }
 }
 
-async function uploadSarif(sarif: unknown, token: string): Promise<void> {
+async function uploadSarif(
+  sarif: unknown,
+  token: string,
+  checkoutUri?: string,
+): Promise<void> {
   const repository = process.env.GITHUB_REPOSITORY;
   const commitSha = process.env.GITHUB_SHA;
   const gitRef = process.env.GITHUB_REF;
@@ -153,6 +231,7 @@ async function uploadSarif(sarif: unknown, token: string): Promise<void> {
         ref: gitRef,
         sarif: compressed,
         tool_name: "SkillGuard",
+        ...(checkoutUri === undefined ? {} : { checkout_uri: checkoutUri }),
       }),
     },
   );
@@ -185,13 +264,27 @@ async function run(): Promise<void> {
     await scan(target, {
       failOn,
       ...(config === "" ? {} : { configPath: config }),
+      discoverConfig: false,
       changed: changedOnly && base !== undefined,
       ...(base === undefined ? {} : { changedBase: base }),
     }),
     target,
   );
-  const sarif = toSarif(result);
-  await writeFile(sarifPath, `${JSON.stringify(sarif, null, 2)}\n`, "utf8");
+  const workspace = process.env.GITHUB_WORKSPACE;
+  const resolvedWorkspace =
+    workspace === undefined ? undefined : resolve(workspace);
+  const checkoutUri =
+    resolvedWorkspace === undefined
+      ? undefined
+      : pathToFileURL(
+          resolvedWorkspace.endsWith(sep)
+            ? resolvedWorkspace
+            : `${resolvedWorkspace}${sep}`,
+        ).href;
+  const sarif = toSarif(result, {
+    ...(workspace === undefined ? {} : { sourceRoot: workspace }),
+  });
+  await writeOutputFile(sarifPath, `${JSON.stringify(sarif, null, 2)}\n`);
 
   let annotationCount = 0;
   for (const skill of result.skills) {
@@ -275,7 +368,7 @@ async function run(): Promise<void> {
       );
     } else {
       try {
-        await uploadSarif(sarif, token);
+        await uploadSarif(sarif, token, checkoutUri);
         action.info("Uploaded SkillGuard SARIF to GitHub code scanning.");
       } catch (error) {
         action.warning(

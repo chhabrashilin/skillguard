@@ -1,3 +1,6 @@
+import { resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+
 import type { Finding, ScanResult, Severity } from "./types.js";
 import { builtInRules } from "./rules.js";
 import { escapeTerminal } from "./utils.js";
@@ -6,6 +9,10 @@ export interface SarifLog {
   $schema: string;
   version: "2.1.0";
   runs: unknown[];
+}
+
+export interface SarifOptions {
+  sourceRoot?: string;
 }
 
 function sarifLevel(severity: Severity): "error" | "warning" | "note" {
@@ -22,6 +29,13 @@ function clean(value: string): string {
   return escapeTerminal(value);
 }
 
+function artifactUri(value: string): string {
+  return clean(value)
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+}
+
 function sarifResult(finding: Finding): Record<string, unknown> {
   return {
     ruleId: finding.ruleId,
@@ -36,7 +50,7 @@ function sarifResult(finding: Finding): Record<string, unknown> {
             {
               physicalLocation: {
                 artifactLocation: {
-                  uri: clean(finding.file),
+                  uri: artifactUri(finding.file),
                   uriBaseId: "%SRCROOT%",
                 },
                 ...(finding.startLine === undefined
@@ -72,7 +86,19 @@ function sarifResult(finding: Finding): Record<string, unknown> {
   };
 }
 
-export function toSarif(result: ScanResult): SarifLog {
+export function toSarif(
+  result: ScanResult,
+  options: SarifOptions = {},
+): SarifLog {
+  const sourceRootUri =
+    options.sourceRoot === undefined
+      ? "file:///"
+      : (() => {
+          const sourceRoot = resolve(options.sourceRoot);
+          return pathToFileURL(
+            sourceRoot.endsWith(sep) ? sourceRoot : `${sourceRoot}${sep}`,
+          ).href;
+        })();
   return {
     $schema: "https://json.schemastore.org/sarif-2.1.0-rtm.5.json",
     version: "2.1.0",
@@ -115,7 +141,7 @@ export function toSarif(result: ScanResult): SarifLog {
         ],
         originalUriBaseIds: {
           "%SRCROOT%": {
-            uri: "file:///",
+            uri: sourceRootUri,
             description: {
               text: "Repository root",
             },

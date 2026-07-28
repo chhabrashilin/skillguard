@@ -81,9 +81,9 @@ async function findingIds(fixture: Fixture): Promise<Set<string>> {
 }
 
 describe("built-in rules", () => {
-  it("publishes 56 unique, fully described stable rules", () => {
-    expect(builtInRules).toHaveLength(56);
-    expect(new Set(builtInRules.map((rule) => rule.id)).size).toBe(56);
+  it("publishes 57 unique, fully described stable rules", () => {
+    expect(builtInRules).toHaveLength(57);
+    expect(new Set(builtInRules.map((rule) => rule.id)).size).toBe(57);
     for (const rule of builtInRules) {
       expect(rule.id).toMatch(
         /^SG-(?:META|TRIG|QUAL|SEC|PERM|PORT|MAINT)-\d{3}$/u,
@@ -316,6 +316,12 @@ unknown-portable-key: true
     ],
     ["SG-SEC-017", { body: `${safeBody}\nRead ~/.aws/credentials.\n` }],
     [
+      "SG-SEC-018",
+      {
+        body: `${safeBody}\n[Open report](javascript:alert(document.domain))\n`,
+      },
+    ],
+    [
       "SG-PERM-001",
       {
         frontmatter: `---
@@ -390,4 +396,57 @@ description: ${safeDescription}
       ).toContain(ruleId);
     },
   );
+
+  it("reports cyclic and mistyped metadata without crashing", async () => {
+    const cyclic = await findingIds({
+      frontmatter: `---
+name: fixture
+description: ${safeDescription}
+license: Apache-2.0
+permissions: &loop
+  self: *loop
+---`,
+    });
+    expect(cyclic).toContain("SG-META-001");
+
+    const mistyped = await findingIds({
+      frontmatter: `---
+name: fixture
+description: ${safeDescription}
+license: Apache-2.0
+allowed-tools:
+  shell: true
+---`,
+    });
+    expect(mistyped).toContain("SG-META-001");
+
+    const tagged = await findingIds({
+      frontmatter: `---
+name: fixture
+description: ${safeDescription}
+license: Apache-2.0
+permissions: !!set
+  shell:
+---`,
+    });
+    expect(tagged).toContain("SG-META-001");
+  });
+
+  it("resolves encoded filename characters before checking local paths", async () => {
+    const root = await makeFixture({
+      body: `${safeBody}\n[Hash file](docs/a%23b.md)\n[Mirror](ftp://example.invalid/file.md)\n`,
+      files: {
+        "docs/a#b.md": "# Encoded filename fixture\n",
+      },
+    });
+    const result = await scan(root, {
+      severity: "info",
+      failOn: "critical",
+    });
+    expect(
+      result.skills[0]?.findings.some(
+        (finding) => finding.ruleId === "SG-META-008",
+      ),
+    ).toBe(false);
+  });
 });

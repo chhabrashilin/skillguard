@@ -18,7 +18,9 @@ inputs:
     required: false
     default: high
   config:
-    description: Optional .skillguard.yml path.
+    description:
+      Optional trusted .skillguard.yml path; target config is not discovered
+      automatically.
     required: false
     default: ""
   changed-only:

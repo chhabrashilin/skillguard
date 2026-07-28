@@ -8,6 +8,7 @@ export interface PrettyOptions {
   color?: boolean;
   score?: boolean;
   quiet?: boolean;
+  sarifSourceRoot?: string;
 }
 
 const severitySymbol: Record<Severity, string> = {
@@ -147,7 +148,16 @@ export function formatReport(
     return `${JSON.stringify(result, null, 2)}\n`;
   }
   if (format === "sarif") {
-    return `${JSON.stringify(toSarif(result), null, 2)}\n`;
+    return `${JSON.stringify(
+      toSarif(
+        result,
+        options?.sarifSourceRoot === undefined
+          ? {}
+          : { sourceRoot: options.sarifSourceRoot },
+      ),
+      null,
+      2,
+    )}\n`;
   }
   return `${formatPretty(result, options)}\n`;
 }

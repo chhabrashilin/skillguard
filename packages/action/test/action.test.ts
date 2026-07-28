@@ -1,5 +1,12 @@
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -53,10 +60,10 @@ describe("bundled GitHub Action", () => {
     const temporaryRoot = await mkdtemp(join(tmpdir(), "skillguard-action-"));
     temporaryDirectories.push(temporaryRoot);
     const summaryPath = join(temporaryRoot, "summary.md");
-    const sarifPath = join(temporaryRoot, "skillguard.sarif");
+    const sarifPath = join(temporaryRoot, "reports", "skillguard.sarif");
     await writeFile(summaryPath, "", "utf8");
 
-    const execution = await runAction({
+    const environment = {
       INPUT_PATH: resolve("examples/clean-skill"),
       "INPUT_FAIL-ON": "high",
       INPUT_CONFIG: "",
@@ -66,7 +73,9 @@ describe("bundled GitHub Action", () => {
       "INPUT_UPLOAD-SARIF": "false",
       "INPUT_GITHUB-TOKEN": "",
       GITHUB_STEP_SUMMARY: summaryPath,
-    });
+      GITHUB_WORKSPACE: temporaryRoot,
+    };
+    const execution = await runAction(environment);
 
     expect(
       execution.code,
@@ -83,6 +92,11 @@ describe("bundled GitHub Action", () => {
     };
     expect(sarif.version).toBe("2.1.0");
     expect(sarif.runs).toHaveLength(1);
+    const repeated = await runAction(environment);
+    expect(
+      repeated.code,
+      `stdout:\n${repeated.stdout}\nstderr:\n${repeated.stderr}`,
+    ).toBe(0);
   });
 
   it("uses repository-relative locations and escapes untrusted summary text", async () => {
@@ -113,6 +127,11 @@ Validate one fixture without executing resources.
 ## Output
 Return a concise report.
 `,
+      "utf8",
+    );
+    await writeFile(
+      join(temporaryRoot, ".skillguard.yml"),
+      "version: 1\nextends: [recommended]\nrules:\n  SG-META-004: off\nignore: []\n",
       "utf8",
     );
     const summaryPath = join(temporaryRoot, "summary.md");
@@ -153,4 +172,38 @@ Return a concise report.
         .uri,
     ).toBe("skills/unsafe-name/SKILL.md");
   });
+
+  it.skipIf(process.platform === "win32")(
+    "refuses to follow a symlinked SARIF output",
+    async () => {
+      const temporaryRoot = await mkdtemp(
+        join(tmpdir(), "skillguard-action-symlink-"),
+      );
+      temporaryDirectories.push(temporaryRoot);
+      const summaryPath = join(temporaryRoot, "summary.md");
+      const protectedPath = join(temporaryRoot, "protected.txt");
+      const sarifPath = join(temporaryRoot, "skillguard.sarif");
+      await writeFile(summaryPath, "", "utf8");
+      await writeFile(protectedPath, "unchanged\n", "utf8");
+      await symlink(protectedPath, sarifPath, "file");
+
+      const execution = await runAction({
+        INPUT_PATH: resolve("examples/clean-skill"),
+        "INPUT_FAIL-ON": "high",
+        INPUT_CONFIG: "",
+        "INPUT_CHANGED-ONLY": "false",
+        INPUT_BASE: "",
+        "INPUT_SARIF-OUTPUT": sarifPath,
+        "INPUT_UPLOAD-SARIF": "false",
+        "INPUT_GITHUB-TOKEN": "",
+        GITHUB_STEP_SUMMARY: summaryPath,
+      });
+
+      expect(execution.code).toBe(1);
+      expect(execution.stdout).toContain("non-regular SARIF output path");
+      await expect(readFile(protectedPath, "utf8")).resolves.toBe(
+        "unchanged\n",
+      );
+    },
+  );
 });

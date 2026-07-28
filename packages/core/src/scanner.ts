@@ -37,6 +37,8 @@ import {
   wildcardMatches,
 } from "./utils.js";
 
+const MAX_FINDING_COUNT = 10_000;
+
 function createSources(
   skill: Awaited<ReturnType<typeof parseSkillPackage>>,
 ): SourceDocument[] {
@@ -87,7 +89,9 @@ function shouldIgnoreFinding(
   }
   return configIgnores.some(
     (entry) =>
-      wildcardMatches(entry.path, manifestPath) &&
+      (wildcardMatches(entry.path, manifestPath) ||
+        (finding.file !== undefined &&
+          wildcardMatches(entry.path, finding.file))) &&
       entry.rules.some((pattern) => ruleIdMatches(pattern, finding.ruleId)),
   );
 }
@@ -153,6 +157,7 @@ export async function scan(
     const { config, path: configurationPath } = await loadConfiguration(
       options.configPath,
       rootPath,
+      !resolvedTarget.remote && (options.discoverConfig ?? true),
     );
 
     for (const configuredRuleId of Object.keys(config.rules)) {
@@ -179,11 +184,10 @@ export async function scan(
         process.env.GITHUB_BASE_SHA ??
         "HEAD~1";
       const changed = await changedFiles(rootPath, base, options.signal);
-      const autoConfigurationIsAboveTarget =
-        options.configPath === undefined &&
+      const configurationIsAboveTarget =
         configurationPath !== undefined &&
         !isPathInside(rootPath, configurationPath);
-      if (changed !== undefined && !autoConfigurationIsAboveTarget) {
+      if (changed !== undefined && !configurationIsAboveTarget) {
         manifests = filterChangedManifests(manifests, rootPath, changed);
       }
     }
@@ -194,6 +198,7 @@ export async function scan(
         : await loadBaseline(options.baselinePath);
     const skills: ScanResult["skills"] = [];
     const inventoryBudget = createInventoryBudget();
+    let detectedFindingCount = 0;
     const discoveredSkillRoots = discoveredManifests.map((manifestPath) =>
       dirname(manifestPath),
     );
@@ -230,6 +235,12 @@ export async function scan(
         }
         const detected = await rule.detect(context);
         for (const rawFinding of detected) {
+          detectedFindingCount += 1;
+          if (detectedFindingCount > MAX_FINDING_COUNT) {
+            throw new SkillGuardError(
+              `Scan produced more than ${MAX_FINDING_COUNT.toLocaleString()} findings and was stopped to protect report consumers.`,
+            );
+          }
           const finding: Finding = {
             ...rawFinding,
             severity: override?.severity ?? rawFinding.severity,

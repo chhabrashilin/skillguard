@@ -26,7 +26,8 @@ export async function loadBaseline(path: string): Promise<Set<string>> {
     (value as { version?: unknown }).version !== 1 ||
     !Array.isArray((value as { fingerprints?: unknown }).fingerprints) ||
     !(value as { fingerprints: unknown[] }).fingerprints.every(
-      (entry): entry is string => typeof entry === "string",
+      (entry): entry is string =>
+        typeof entry === "string" && /^[a-f0-9]{64}$/u.test(entry),
     )
   ) {
     throw new SkillGuardError(
@@ -42,8 +43,12 @@ export function createBaseline(result: ScanResult): SkillGuardBaseline {
     version: 1,
     generatedAt: new Date().toISOString(),
     target: result.target,
-    fingerprints: result.skills
-      .flatMap((skill) => skill.findings.map((finding) => finding.fingerprint))
-      .sort(),
+    fingerprints: [
+      ...new Set(
+        result.skills.flatMap((skill) =>
+          skill.findings.map((finding) => finding.fingerprint),
+        ),
+      ),
+    ].sort(),
   };
 }
